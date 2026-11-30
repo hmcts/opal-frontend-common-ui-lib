@@ -559,6 +559,9 @@
       "@hmcts/opal-frontend-common/services/history-transformation-service": [
         "./dist/opal-frontend-common/services/history-transformation-service"
       ],
+      "@hmcts/opal-frontend-common/services/header-back-link-service": [
+        "./dist/opal-frontend-common/services/header-back-link-service"
+      ],
       "@hmcts/opal-frontend-common/services/date-service": [
         "./dist/opal-frontend-common/services/date-service"
       ],
