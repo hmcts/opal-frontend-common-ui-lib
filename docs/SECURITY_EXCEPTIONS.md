@@ -23,7 +23,7 @@ For each future authorised exception, retain all of the following:
 
 The inspected repository does not document a security-exception approval authority or response policy. Establish that authority through the repository's owners before accepting risk; do not fabricate owners, tickets, deadlines or approval.
 
-The [known-issues baseline](../yarn-audit-known-issues) contains deprecation output with older Angular versions. It supplies none of the approval metadata above and is not an accepted security exception. Its version scope and the audit wrapper's parser/error handling require follow-up. Preserve unresolved records until reviewed; do not expand the baseline or treat an empty parsed set as approval.
+The [known-issues baseline](../yarn-audit-known-issues) records Angular deprecations. Verify their versions and paths against fresh output. Audit parser and error handling issues belong in the enforcement follow-up. Preserve unresolved records until reviewed and require the approval evidence above for any security exception.
 
 Keep proposed, expired, incomplete and changed-scope decisions explicitly separate from approved current entries in the review inventory. This change proposes no new security exception. Existing peer mismatches and deprecations are maintenance/compatibility gaps, not implicit risk acceptance.
 

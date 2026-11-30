@@ -28,7 +28,7 @@ yarn npm audit --recursive --json
 
 Add `--all` to both audits if multiple workspaces are introduced. Preserve exact commands, Node/Yarn versions, UTC timestamps, revision, dirty status, manifest/lockfile hashes, stdout, stderr and exit status outside application source. Capture unfiltered evidence where permitted; disclose any required filtering. Do not add production counts to complete-graph totals.
 
-Yarn 4.18.1 emits tree-shaped NDJSON with `value` and `children`. It also emits deprecation records whose IDs end in `(deprecation)`; these are maintenance findings, not security advisories. Recognised findings can yield exit 1. Validate report contents, errors and scope before interpreting the status. Empty, malformed, unexpected, incomplete or error-only output is indeterminate. If JSON is empty, retain it and corroborate with the same scope without `--json`, requiring explicit successful completion without findings or errors.
+The current Yarn pin emits tree-shaped NDJSON with `value` and `children`. Records whose IDs end in `(deprecation)` describe package maintenance. Count them separately from security advisories. Recognised findings can yield exit 1. Validate report contents, errors and scope before interpreting the status. Empty, malformed, unexpected, incomplete or error-only output is indeterminate. If JSON is empty, retain it and corroborate with the same scope without `--json`, requiring explicit successful completion without findings or errors.
 
 Trace each affected resolved version with `yarn why <package> --recursive --json`, lockfile descriptors and parent manifests. Follow repeated tree references so alternate root routes are included. Confirm affected and patched ranges against current authoritative advisories and package releases. Record canonical advisory identities, severity, every route, direct owning parent, constraints and assessed runtime/build/test/packed exposure. Installed tooling can matter even when absent from the production audit; a library lockfile does not prove consumer image contents or exploitability.
 
@@ -52,7 +52,7 @@ Use a narrow resolution only when necessary and supported by every affected cons
 
 Follow the [exception register](SECURITY_EXCEPTIONS.md). No repository security approval authority or response deadline is documented in the inspected guidance; obtain the actual policy and owner before any risk decision. Do not invent them.
 
-The current baseline contains Angular deprecations at older resolved versions. It is scanner output, not approval evidence, and requires scope review. Do not regenerate it or copy changed versions into it automatically. Remove only verified resolved records with an explanation; unresolved deprecation/version mismatches remain explicit follow-ups. Never broaden acceptance or silently extend expiry.
+The current baseline contains Angular deprecation records. Compare their versions and dependency paths with fresh audit output. Keep risk approvals in the exception register. Preserve the baseline unless a record is verified resolved and its removal is documented. Review unresolved version or path mismatches separately.
 
 ## Verification and review
 
