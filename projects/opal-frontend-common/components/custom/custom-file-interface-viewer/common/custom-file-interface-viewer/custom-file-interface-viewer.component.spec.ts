@@ -15,7 +15,7 @@ function row(overrides: Partial<ICustomFileInterfaceViewerTableData> = {}): ICus
     dateTimeDisplay: '20 Oct 2026 at 13:00',
     Title: 'interface.dat',
     Type: 'RAW',
-    'Business unit': 'Test business unit',
+    'Business unit': ['Test business unit'],
     Source: 'Allpay',
     Target: 'ANT CSV',
     Status: 'Ready',
@@ -121,11 +121,11 @@ describe('CustomFileInterfaceViewerComponent', () => {
   });
 
   it.each(['Ready', 'File failed', 'Consumer status'])(
-    'leaves actions empty without a consumer template for %s',
+    'shows a dash without a consumer action template for %s',
     (Status) => {
       fixture.componentRef.setInput('tableData', [row({ Status })]);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('td#actions-0').textContent.trim()).toBe('');
+      expect(fixture.nativeElement.querySelector('td#actions-0').textContent.trim()).toBe('-');
       expect(fixture.nativeElement.querySelector('a[hidden]')).toBeNull();
     },
   );
