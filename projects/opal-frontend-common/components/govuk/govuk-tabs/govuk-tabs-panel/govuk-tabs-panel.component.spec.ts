@@ -66,7 +66,8 @@ describe('GovukTabsPanelComponent', () => {
     }
 
     const element = fixture.nativeElement.querySelector('#test-panel') as HTMLElement;
-    expect(element.style.display).toBe('block');
+    expect(getComputedStyle(element).display).toBe('block');
+    expect(element.hasAttribute('style')).toBe(false);
   });
 });
 
