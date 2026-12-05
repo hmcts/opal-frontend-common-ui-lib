@@ -3482,12 +3482,12 @@ __metadata:
   linkType: hard
 
 "@ministryofjustice/frontend@npm:^12.0.0":
-  version: 12.0.1
-  resolution: "@ministryofjustice/frontend@npm:12.0.1"
+  version: 12.0.2
+  resolution: "@ministryofjustice/frontend@npm:12.0.2"
   peerDependencies:
     govuk-frontend: ^6.2.0
     moment: ^2.31.0
-  checksum: 10/8035af5294858bb53bcb704c2332dbf9f283e1b4d38e1f659b0d036c6c65cbc859b00791605afc3793304ac8d4497fbe449e52dd1cff460f6125982c25273580
+  checksum: 10/7229e40e11f164ee51ebabc880aee99575f35ca7bdca2e249ab75e999749e6947cfe28371fb2ab57aee2ee80013bc09a1a9be6ddd187aac0d4e7db54eca1c118
   languageName: node
   linkType: hard
 
