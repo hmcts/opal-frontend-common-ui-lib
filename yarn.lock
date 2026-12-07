@@ -181,6 +181,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@angular-devkit/architect@npm:0.2102.32":
+  version: 0.2102.32
+  resolution: "@angular-devkit/architect@npm:0.2102.32"
+  dependencies:
+    "@angular-devkit/core": "npm:21.2.32"
+    rxjs: "npm:7.8.2"
+  bin:
+    architect: bin/cli.js
+  checksum: 10/73a8ed9fafb370ac3517c8ea33f086d479696b2418a57f6b55d273d5bb9c62720f3eacd428367bc263055288cfb80b7337e87e86b46c6753799b7e1fdfc18d4f
+  languageName: node
+  linkType: hard
+
 "@angular-devkit/architect@npm:>= 0.2200.0 < 0.2300.0":
   version: 0.2200.4
   resolution: "@angular-devkit/architect@npm:0.2200.4"
@@ -334,6 +346,25 @@ __metadata:
     chokidar:
       optional: true
   checksum: 10/855ed0a76319bfb44adc0e631d1dcf3470919db10b70537f0766a7ece03708d525f765662f6da14ecda7ff7204954379eed20bbd32aebd6a032efbcc0e47cecf
+  languageName: node
+  linkType: hard
+
+"@angular-devkit/core@npm:21.2.32":
+  version: 21.2.32
+  resolution: "@angular-devkit/core@npm:21.2.32"
+  dependencies:
+    ajv: "npm:8.18.0"
+    ajv-formats: "npm:3.0.1"
+    jsonc-parser: "npm:3.3.1"
+    picomatch: "npm:4.0.4"
+    rxjs: "npm:7.8.2"
+    source-map: "npm:0.7.6"
+  peerDependencies:
+    chokidar: ^5.0.0
+  peerDependenciesMeta:
+    chokidar:
+      optional: true
+  checksum: 10/71ea40d0a30d54e02c2a4fa121f3144bb1092528185e414fb86da34121d953aebc1fbbc1c0fd24bae06c1f536b65fa279e25e2d4b1009bf5efce1b22a6cf8348
   languageName: node
   linkType: hard
 
@@ -565,6 +596,87 @@ __metadata:
     vitest:
       optional: true
   checksum: 10/4c79c6cb94148d806e32587f4b4db16ea00aee63d56a71ba5c41e2c06fa06c4e4981b9637ff330dee588b9d17de1a486e01417c79c325b259e7e22a6ccc5b4aa
+  languageName: node
+  linkType: hard
+
+"@angular/build@npm:21.2.32":
+  version: 21.2.32
+  resolution: "@angular/build@npm:21.2.32"
+  dependencies:
+    "@ampproject/remapping": "npm:2.3.0"
+    "@angular-devkit/architect": "npm:0.2102.32"
+    "@babel/core": "npm:7.29.7"
+    "@babel/helper-annotate-as-pure": "npm:7.27.3"
+    "@babel/helper-split-export-declaration": "npm:7.24.7"
+    "@inquirer/confirm": "npm:5.1.21"
+    "@vitejs/plugin-basic-ssl": "npm:2.1.4"
+    beasties: "npm:0.4.1"
+    browserslist: "npm:^4.26.0"
+    esbuild: "npm:0.28.1"
+    https-proxy-agent: "npm:7.0.6"
+    istanbul-lib-instrument: "npm:6.0.3"
+    jsonc-parser: "npm:3.3.1"
+    listr2: "npm:9.0.5"
+    lmdb: "npm:3.5.1"
+    magic-string: "npm:0.30.21"
+    mrmime: "npm:2.0.1"
+    parse5-html-rewriting-stream: "npm:8.0.0"
+    picomatch: "npm:4.0.4"
+    piscina: "npm:5.3.2"
+    rolldown: "npm:1.0.0-rc.4"
+    sass: "npm:1.97.3"
+    semver: "npm:7.7.4"
+    source-map-support: "npm:0.5.21"
+    tinyglobby: "npm:0.2.15"
+    undici: "npm:7.30.1"
+    vite: "npm:7.3.8"
+    watchpack: "npm:2.5.1"
+  peerDependencies:
+    "@angular/compiler": ^21.0.0
+    "@angular/compiler-cli": ^21.0.0
+    "@angular/core": ^21.0.0
+    "@angular/localize": ^21.0.0
+    "@angular/platform-browser": ^21.0.0
+    "@angular/platform-server": ^21.0.0
+    "@angular/service-worker": ^21.0.0
+    "@angular/ssr": ^21.2.32
+    karma: ^6.4.0
+    less: ^4.2.0
+    ng-packagr: ^21.0.0
+    postcss: ^8.4.0
+    tailwindcss: ^2.0.0 || ^3.0.0 || ^4.0.0
+    tslib: ^2.3.0
+    typescript: ">=5.9 <6.0"
+    vitest: ^4.0.8
+  dependenciesMeta:
+    lmdb:
+      optional: true
+  peerDependenciesMeta:
+    "@angular/core":
+      optional: true
+    "@angular/localize":
+      optional: true
+    "@angular/platform-browser":
+      optional: true
+    "@angular/platform-server":
+      optional: true
+    "@angular/service-worker":
+      optional: true
+    "@angular/ssr":
+      optional: true
+    karma:
+      optional: true
+    less:
+      optional: true
+    ng-packagr:
+      optional: true
+    postcss:
+      optional: true
+    tailwindcss:
+      optional: true
+    vitest:
+      optional: true
+  checksum: 10/274b0d972fcfa5e8f533810fc457a9593792e3af1c0d2d3ea8b9cf9925dab650e2442c1de9d43fc9d38dd08fa465ef04e3071b5e50ff14b848299a66df46a1b5
   languageName: node
   linkType: hard
 
@@ -2612,7 +2724,7 @@ __metadata:
   dependencies:
     "@angular-devkit/build-angular": "npm:^21.0.0"
     "@angular/animations": "npm:^21.1.3"
-    "@angular/build": "npm:21.2.31"
+    "@angular/build": "npm:21.2.32"
     "@angular/cli": "npm:^21.0.0"
     "@angular/common": "npm:^21.1.3"
     "@angular/compiler": "npm:^21.1.3"
