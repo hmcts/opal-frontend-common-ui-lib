@@ -13,7 +13,8 @@ describe('CustomDeferredLiveRegionAnnouncement', () => {
       imports: [CustomDeferredLiveRegionAnnouncement],
     }).compileComponents();
 
-    vi.useFakeTimers();
+    // jsdom queues stylesheet load events with setImmediate during fixture creation.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
     fixture = TestBed.createComponent(CustomDeferredLiveRegionAnnouncement);
   });
