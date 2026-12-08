@@ -1,6 +1,6 @@
 import { Component, CSP_NONCE, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NoncedDimensionDirective } from './nonced-dimension.directive';
 
 @Component({
@@ -75,6 +75,41 @@ describe('NoncedDimensionDirective', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('#first').hasAttribute('data-opal-dimension')).toBe(false);
       expect(document.head.querySelector('style[data-opal-dimension-sheet]')).toBeNull();
+    },
+  );
+});
+
+describe('NoncedDimensionDirective server DOM compatibility', () => {
+  it.each([null, 'test-response-nonce'])(
+    'renders and cleans up without dataset when the nonce is %s',
+    async (nonce) => {
+      await TestBed.configureTestingModule({
+        imports: [TestHost],
+        providers: [{ provide: CSP_NONCE, useValue: nonce }],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(TestHost);
+      // Angular's server DOM supports attributes but does not provide HTMLElement.dataset.
+      const dataset = vi
+        .spyOn(HTMLElement.prototype, 'dataset', 'get')
+        .mockReturnValue(undefined as unknown as DOMStringMap);
+
+      try {
+        fixture.detectChanges();
+
+        const element = fixture.nativeElement.querySelector('#first') as HTMLElement;
+        const stylesheet = document.head.querySelector('style[data-opal-dimension-sheet="height:300px"]');
+        expect(element.getAttribute('data-opal-dimension')).toBe('height:300px');
+        expect(element.hasAttribute('style')).toBe(false);
+        expect(stylesheet?.textContent).toBe('[data-opal-dimension="height:300px"] { height: 300px; }');
+        expect(stylesheet?.getAttribute('nonce')).toBe(nonce);
+
+        fixture.destroy();
+
+        expect(element.hasAttribute('data-opal-dimension')).toBe(false);
+        expect(document.head.querySelector('style[data-opal-dimension-sheet]')).toBeNull();
+      } finally {
+        dataset.mockRestore();
+      }
     },
   );
 });

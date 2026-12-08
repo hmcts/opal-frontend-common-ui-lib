@@ -21,7 +21,7 @@ class DimensionStyles {
     const element =
       this.document.head.querySelector<HTMLStyleElement>(`style[data-opal-dimension-sheet="${key}"]`) ??
       this.document.createElement('style');
-    element.dataset['opalDimensionSheet'] = key;
+    element.setAttribute('data-opal-dimension-sheet', key);
     if (this.nonce) {
       element.setAttribute('nonce', this.nonce);
     }
@@ -57,7 +57,7 @@ export class NoncedDimensionDirective implements OnChanges, OnDestroy {
       this.styles.release(this.ruleKey);
       this.ruleKey = undefined;
     }
-    delete this.element.dataset['opalDimension'];
+    this.element.removeAttribute('data-opal-dimension');
   }
 
   public ngOnChanges(): void {
@@ -69,7 +69,7 @@ export class NoncedDimensionDirective implements OnChanges, OnDestroy {
     }
 
     this.ruleKey = this.styles.acquire(this.opalLibDimension, value);
-    this.element.dataset['opalDimension'] = this.ruleKey;
+    this.element.setAttribute('data-opal-dimension', this.ruleKey);
   }
 
   public ngOnDestroy(): void {
