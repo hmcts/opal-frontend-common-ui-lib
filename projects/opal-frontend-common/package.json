@@ -1,6 +1,6 @@
 {
   "name": "@hmcts/opal-frontend-common",
-  "version": "0.0.125",
+  "version": "0.0.126",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -528,6 +528,9 @@
     },
     "./interceptors/http-error/interfaces": {
       "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-error-interfaces.mjs"
+    },
+    "./interceptors/http-error/utils": {
+      "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-error-utils.mjs"
     },
     "./interceptors/http-retry": {
       "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-retry.mjs"
