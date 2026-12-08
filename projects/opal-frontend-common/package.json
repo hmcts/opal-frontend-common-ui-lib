@@ -529,9 +529,6 @@
     "./interceptors/http-error/interfaces": {
       "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-error-interfaces.mjs"
     },
-    "./interceptors/http-error/utils": {
-      "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-error-utils.mjs"
-    },
     "./interceptors/http-retry": {
       "import": "./fesm2022/hmcts-opal-frontend-common-interceptors-http-retry.mjs"
     },

@@ -34,7 +34,7 @@ describe('decodeBlobHttpError', () => {
       expect(decoded.error).toEqual(problem);
       expect(decoded.headers).toBe(headers);
       expect(decoded.status).toBe(error.status);
-      expect(decoded.statusText).toBe(error.statusText);
+      expect(decoded.message).toBe(error.message);
       expect(decoded.url).toBe(error.url);
       expect(decoded.redirected).toBe(error.redirected);
       expect(decoded.responseType).toBe(error.responseType);
@@ -69,17 +69,19 @@ describe('decodeBlobHttpError', () => {
 
   it('should fall back to the Blob MIME type and preserve absent optional HTTP metadata', async () => {
     const problem = { title: 'Unavailable', detail: 'Try again.' };
+    const body = new Blob([JSON.stringify(problem)], { type: 'application/problem+json' });
     const error = new HttpErrorResponse({
-      error: new Blob([JSON.stringify(problem)], { type: 'application/problem+json' }),
+      error: body,
       status: 503,
     });
 
     const decoded = await firstValueFrom(decodeBlobHttpError(error));
 
     expect(decoded.error).toEqual(problem);
+    expect(error.error).toBe(body);
     expect(decoded.headers).toBe(error.headers);
     expect(decoded.status).toBe(error.status);
-    expect(decoded.statusText).toBe(error.statusText);
+    expect(decoded.message).toBe(error.message);
     expect(decoded.url).toBe(error.url);
     expect(decoded.redirected).toBe(error.redirected);
     expect(decoded.responseType).toBe(error.responseType);

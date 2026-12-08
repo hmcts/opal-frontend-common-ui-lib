@@ -28,15 +28,8 @@ export function decodeBlobHttpError<T>(error: T): Observable<T | HttpErrorRespon
         return error;
       }
 
-      return new HttpErrorResponse({
-        error: problem,
-        headers: error.headers,
-        status: error.status,
-        statusText: error.statusText,
-        url: error.url ?? undefined,
-        redirected: error.redirected,
-        responseType: error.responseType,
-      });
+      // Copy the original response details, including its message, and replace only the body.
+      return Object.assign(new HttpErrorResponse({}), error, { error: problem });
     }),
     catchError(() => of(error)),
   );

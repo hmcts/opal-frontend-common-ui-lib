@@ -2,7 +2,6 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, mergeMap, tap, throwError } from 'rxjs';
-import { decodeBlobHttpError } from '@hmcts/opal-frontend-common/interceptors/http-error/utils';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
@@ -11,6 +10,7 @@ import { GENERIC_HTTP_ERROR_MESSAGE } from './constants/http-error-message.const
 import { GENERIC_HTTP_ERROR_TITLE } from './constants/http-error-title.constant';
 import { IErrorResponse } from './interfaces/http-error-retrievable-error-response.interface';
 import { ERROR_RESPONSE } from './constants/http-error-message-response.constant';
+import { decodeBlobHttpError } from './utils/http-error-blob.utils';
 /**
  * Checks if the error is a non-retriable error
  * @param error - The HTTP error response

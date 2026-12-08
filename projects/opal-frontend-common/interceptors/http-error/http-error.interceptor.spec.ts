@@ -652,7 +652,7 @@ describe('httpErrorInterceptor JSON Blob errors', () => {
     expect(forwarded.headers).toBe(headers);
     expect(forwarded).toMatchObject({
       status: failure.status,
-      statusText: failure.statusText,
+      message: failure.message,
       url: failure.url,
       redirected: failure.redirected,
       responseType: failure.responseType,

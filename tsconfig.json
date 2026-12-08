@@ -499,9 +499,6 @@
       "@hmcts/opal-frontend-common/interceptors/http-error/interfaces": [
         "./dist/opal-frontend-common/interceptors/http-error/interfaces"
       ],
-      "@hmcts/opal-frontend-common/interceptors/http-error/utils": [
-        "./dist/opal-frontend-common/interceptors/http-error/utils"
-      ],
       "@hmcts/opal-frontend-common/interceptors/http-retry": [
         "./dist/opal-frontend-common/interceptors/http-retry"
       ],
