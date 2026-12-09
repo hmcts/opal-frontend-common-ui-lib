@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi, type MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpHandlerFn, HttpHeaders, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { httpErrorInterceptor } from './http-error.interceptor';
 import { of, throwError } from 'rxjs';
@@ -600,5 +600,113 @@ describe('httpErrorInterceptor', () => {
     expect(capturedError).toBe(errorResponse);
     expect(capturedBannerError).toEqual(GLOBAL_ERROR_STATE);
     expect(logExceptionSpy).toHaveBeenCalledWith(errorResponse);
+  });
+});
+
+describe('httpErrorInterceptor JSON Blob errors', () => {
+  let globalStore: GlobalStoreType;
+  let navigate: ReturnType<typeof vi.fn>;
+  let logException: ReturnType<typeof vi.fn>;
+  const interceptor: HttpInterceptorFn = (request, next) =>
+    TestBed.runInInjectionContext(() => httpErrorInterceptor(request, next));
+
+  beforeEach(() => {
+    navigate = vi.fn().mockResolvedValue(true);
+    logException = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { navigate } },
+        { provide: AppInsightsService, useValue: { logException } },
+      ],
+    });
+    globalStore = TestBed.inject(GlobalStore);
+  });
+
+  it('applies permission-denied navigation and forwards the decoded error for an ordinary Blob request', async () => {
+    const problem = {
+      title: 'Permission denied',
+      detail: 'The report cannot be downloaded.',
+      retriable: false,
+      operation_id: 'test-download-operation',
+    };
+    const headers = new HttpHeaders({ 'Content-Type': 'application/problem+json' });
+    const failure = new HttpErrorResponse({
+      error: new Blob([JSON.stringify(problem)], { type: 'application/problem+json' }),
+      headers,
+      status: 403,
+      statusText: 'Forbidden',
+      url: '/downloads/1',
+      redirected: true,
+      responseType: 'basic',
+    });
+    const request = new HttpRequest('GET', '/downloads/1', { responseType: 'blob' });
+    const error = vi.fn();
+
+    interceptor(request, () => throwError(() => failure)).subscribe({ error });
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    const forwarded = error.mock.calls[0][0] as HttpErrorResponse;
+    expect(forwarded).toBeInstanceOf(HttpErrorResponse);
+    expect(forwarded).not.toBe(failure);
+    expect(forwarded.error).toEqual(problem);
+    expect(forwarded.headers).toBe(headers);
+    expect(forwarded).toMatchObject({
+      status: failure.status,
+      message: failure.message,
+      url: failure.url,
+      redirected: failure.redirected,
+      responseType: failure.responseType,
+    });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/error/permission-denied']);
+    expect(logException).toHaveBeenCalledExactlyOnceWith(forwarded);
+    expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
+  });
+
+  it('passes the backend operation ID to the internal server error page for a non-retriable Blob error', async () => {
+    const problem = { retriable: false, operation_id: 'test-technical-error-operation' };
+    const failure = new HttpErrorResponse({
+      error: new Blob([JSON.stringify(problem)], { type: 'application/problem+json' }),
+      status: 500,
+    });
+    const request = new HttpRequest('GET', '/downloads/1', { responseType: 'blob' });
+    const error = vi.fn();
+
+    interceptor(request, () => throwError(() => failure)).subscribe({ error });
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/error/internal-server'], {
+      state: { operationId: problem.operation_id },
+    });
+  });
+
+  it('displays a decoded retriable conflict and completes without forwarding or logging it', async () => {
+    const problem = {
+      title: 'Report is being prepared',
+      detail: 'Try the report again.',
+      retriable: true,
+      operation_id: 'test-report-conflict',
+    };
+    const failure = new HttpErrorResponse({
+      error: new Blob([JSON.stringify(problem)], { type: 'application/problem+json' }),
+      status: 409,
+    });
+    const request = new HttpRequest('GET', '/downloads/1', { responseType: 'blob' });
+    const next = vi.fn();
+    const error = vi.fn();
+    const complete = vi.fn();
+
+    interceptor(request, () => throwError(() => failure)).subscribe({ next, error, complete });
+
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledOnce());
+    expect(globalStore.bannerError()).toEqual({
+      error: true,
+      title: problem.title,
+      message: problem.detail,
+      operationId: problem.operation_id,
+    });
+    expect(next).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(logException).not.toHaveBeenCalled();
   });
 });
