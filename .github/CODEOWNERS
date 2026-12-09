@@ -1,0 +1,13 @@
+# Match the frontend team review scope in the branch ruleset.
+* @hmcts/opal-frontend-developers
+
+# Admins own CI, publishing, build tooling, and audit policy.
+/.github/** @hmcts/opal-admins
+/.yarnrc.yml @hmcts/opal-admins
+/tsconfig.json @hmcts/opal-admins
+/scripts/** @hmcts/opal-admins
+/yarn-audit-known-issues @hmcts/opal-admins
+
+# Root dependency files still require the branch ruleset's general approvals and checks.
+/package.json
+/yarn.lock
