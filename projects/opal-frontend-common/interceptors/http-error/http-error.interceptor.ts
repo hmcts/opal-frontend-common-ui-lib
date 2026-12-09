@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, tap, throwError } from 'rxjs';
+import { catchError, EMPTY, mergeMap, tap, throwError } from 'rxjs';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
@@ -10,6 +10,7 @@ import { GENERIC_HTTP_ERROR_MESSAGE } from './constants/http-error-message.const
 import { GENERIC_HTTP_ERROR_TITLE } from './constants/http-error-title.constant';
 import { IErrorResponse } from './interfaces/http-error-retrievable-error-response.interface';
 import { ERROR_RESPONSE } from './constants/http-error-message-response.constant';
+import { decodeBlobHttpError } from './utils/http-error-blob.utils';
 /**
  * Checks if the error is a non-retriable error
  * @param error - The HTTP error response
@@ -130,36 +131,40 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
     tap(() => {
       globalStore.resetBannerError();
     }),
-    catchError((error) => {
-      const isBrowser = typeof globalThis !== 'undefined';
-      const statusCode = getStatusCode(error);
+    catchError((failure: Error) =>
+      decodeBlobHttpError(failure).pipe(
+        mergeMap((error) => {
+          const isBrowser = typeof globalThis !== 'undefined';
+          const statusCode = getStatusCode(error);
 
-      if (isBrowser) {
-        if (isNonRetriableError(error)) {
-          handleNonRetriableError(error, router);
-        } else if (isRetriableError(error)) {
-          handleRetriableError(error, globalStore);
+          if (isBrowser) {
+            if (isNonRetriableError(error)) {
+              handleNonRetriableError(error, router);
+            } else if (isRetriableError(error)) {
+              handleRetriableError(error, globalStore);
 
-          // Swallow ONLY retriable 409s so they don't bubble as uncaught exceptions.
-          // Do NOT swallow other statuses (e.g. 401) as callers may relay on an emission.
-          if (statusCode === 409) {
-            return EMPTY;
+              // Swallow ONLY retriable 409s so they don't bubble as uncaught exceptions.
+              // Do NOT swallow other statuses (e.g. 401) as callers may relay on an emission.
+              if (statusCode === 409) {
+                return EMPTY;
+              }
+            } else {
+              globalStore.setBannerError({
+                ...GLOBAL_ERROR_STATE,
+                error: true,
+                title: GENERIC_HTTP_ERROR_TITLE,
+                message: GENERIC_HTTP_ERROR_MESSAGE,
+                operationId: ERROR_RESPONSE.operation_id,
+              });
+            }
           }
-        } else {
-          globalStore.setBannerError({
-            ...GLOBAL_ERROR_STATE,
-            error: true,
-            title: GENERIC_HTTP_ERROR_TITLE,
-            message: GENERIC_HTTP_ERROR_MESSAGE,
-            operationId: ERROR_RESPONSE.operation_id,
-          });
-        }
-      }
 
-      // Always log exceptions for monitoring
-      appInsightsService.logException(error);
+          // Always log exceptions for monitoring
+          appInsightsService.logException(error);
 
-      return throwError(() => error);
-    }),
+          return throwError(() => error);
+        }),
+      ),
+    ),
   );
 };
