@@ -662,6 +662,23 @@ describe('httpErrorInterceptor JSON Blob errors', () => {
     expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
   });
 
+  it('passes the backend operation ID to the internal server error page for a non-retriable Blob error', async () => {
+    const problem = { retriable: false, operation_id: 'test-technical-error-operation' };
+    const failure = new HttpErrorResponse({
+      error: new Blob([JSON.stringify(problem)], { type: 'application/problem+json' }),
+      status: 500,
+    });
+    const request = new HttpRequest('GET', '/downloads/1', { responseType: 'blob' });
+    const error = vi.fn();
+
+    interceptor(request, () => throwError(() => failure)).subscribe({ error });
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/error/internal-server'], {
+      state: { operationId: problem.operation_id },
+    });
+  });
+
   it('displays a decoded retriable conflict and completes without forwarding or logging it', async () => {
     const problem = {
       title: 'Report is being prepared',
