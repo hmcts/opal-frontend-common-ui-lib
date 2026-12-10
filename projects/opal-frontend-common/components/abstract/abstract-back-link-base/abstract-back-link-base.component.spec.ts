@@ -49,4 +49,18 @@ describe('AbstractBackLinkBaseComponent', () => {
     current.destroy();
     expect(store.pageBackLink()).toBeNull();
   });
+
+  it('releases its registration once when ngOnDestroy is called directly', () => {
+    const page = TestBed.runInInjectionContext(() => new TestPageComponent());
+    const store = TestBed.inject(GlobalStore);
+    const clearPageBackLink = vi.spyOn(store, 'clearPageBackLink');
+    page.register(vi.fn());
+    const registration = store.pageBackLink();
+
+    page.ngOnDestroy();
+    page.ngOnDestroy();
+
+    expect(clearPageBackLink).toHaveBeenCalledExactlyOnceWith(registration);
+    expect(store.pageBackLink()).toBeNull();
+  });
 });

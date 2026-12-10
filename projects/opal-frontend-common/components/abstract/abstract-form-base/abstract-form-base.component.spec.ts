@@ -12,6 +12,7 @@ import { ABSTRACT_FORM_BASE_FORM_STATE_MOCK } from './mocks/abstract-form-base-f
 import { ABSTRACT_FORM_BASE_FIELD_ERRORS } from './mocks/abstract-form-base-field-error.mock';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { IAbstractFormArrayControlValidation } from '../interfaces/abstract-form-array-control-validation.interface';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,7 +41,11 @@ class TestAbstractFormBaseComponent extends AbstractFormBaseComponent {
   selector: 'opal-lib-test-abstract-form-base-without-form',
   template: '',
 })
-class TestAbstractFormBaseWithoutFormComponent extends AbstractFormBaseComponent {}
+class TestAbstractFormBaseWithoutFormComponent extends AbstractFormBaseComponent {
+  public registerBackLink(onClick: () => void): void {
+    this.setBackLink({ onClick });
+  }
+}
 
 describe('AbstractFormBaseComponent', () => {
   beforeAll(() => {
@@ -1663,6 +1668,18 @@ describe('AbstractFormBaseComponent', () => {
     const noFormFixture = TestBed.createComponent(TestAbstractFormBaseWithoutFormComponent);
 
     expect(() => noFormFixture.detectChanges()).not.toThrow();
+  });
+
+  it('should clear its Back link when the form component is destroyed', () => {
+    const formFixture = TestBed.createComponent(TestAbstractFormBaseWithoutFormComponent);
+    const store = TestBed.inject(GlobalStore);
+    const onClick = vi.fn();
+    formFixture.componentInstance.registerBackLink(onClick);
+    formFixture.detectChanges();
+
+    expect(store.pageBackLink()?.onClick).toBe(onClick);
+    formFixture.destroy();
+    expect(store.pageBackLink()).toBeNull();
   });
 
   it('should skip focusing the error summary when it is not in the document', () => {
