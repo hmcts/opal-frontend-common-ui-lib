@@ -7,37 +7,37 @@ type Dimension = 'height' | 'max-height';
 class DimensionStyles {
   private readonly document = inject(DOCUMENT);
   private readonly nonce = inject(CSP_NONCE);
-  private readonly rules = new Map<string, { element: HTMLStyleElement; users: number }>();
+  private readonly ownedRules = new Map<string, { element: HTMLStyleElement; users: number }>();
 
   public acquire(property: Dimension, value: string): string {
     const key = `${property}:${encodeURIComponent(value)}`;
-    const existing = this.rules.get(key);
+    const existing = this.ownedRules.get(key);
     if (existing) {
       existing.users++;
       return key;
     }
 
-    // Reuse the server-rendered rule during hydration rather than adding another stylesheet.
-    const element =
-      this.document.head.querySelector<HTMLStyleElement>(`style[data-opal-dimension-sheet="${key}"]`) ??
-      this.document.createElement('style');
+    // Panes awaiting hydration may still use this server stylesheet. Leave it in place for the life of the document.
+    if (this.document.head.querySelector(`style[data-opal-dimension-sheet="${key}"]`)) {
+      return key;
+    }
+
+    const element = this.document.createElement('style');
     element.setAttribute('data-opal-dimension-sheet', key);
     if (this.nonce) {
       element.setAttribute('nonce', this.nonce);
     }
     element.textContent = `[data-opal-dimension="${key}"] { ${property}: ${value}; }`;
-    if (!element.parentNode) {
-      this.document.head.appendChild(element);
-    }
-    this.rules.set(key, { element, users: 1 });
+    this.document.head.appendChild(element);
+    this.ownedRules.set(key, { element, users: 1 });
     return key;
   }
 
   public release(key: string): void {
-    const rule = this.rules.get(key);
+    const rule = this.ownedRules.get(key);
     if (rule && --rule.users === 0) {
       rule.element.remove();
-      this.rules.delete(key);
+      this.ownedRules.delete(key);
     }
   }
 }

@@ -54,18 +54,37 @@ describe('NoncedDimensionDirective', () => {
     expect(document.head.querySelectorAll('style[data-opal-dimension-sheet]')).toHaveLength(1);
   });
 
-  it('reuses a server-rendered stylesheet and releases it when the component is destroyed', () => {
+  it('preserves a shared server-rendered stylesheet for a pane awaiting hydration', () => {
     const stylesheet = document.createElement('style');
     stylesheet.setAttribute('data-opal-dimension-sheet', 'height:300px');
     stylesheet.setAttribute('nonce', 'test-response-nonce');
     stylesheet.textContent = '[data-opal-dimension="height:300px"] { height: 300px; }';
+    const deferredPane = document.createElement('div');
+    deferredPane.setAttribute('data-opal-dimension', 'height:300px');
     document.head.appendChild(stylesheet);
+    document.body.appendChild(deferredPane);
 
-    fixture.detectChanges();
-    expect(document.head.querySelectorAll('style[data-opal-dimension-sheet]')).toHaveLength(1);
-    expect(stylesheet.isConnected).toBe(true);
-    fixture.destroy();
-    expect(stylesheet.isConnected).toBe(false);
+    try {
+      fixture.detectChanges();
+      expect(document.head.querySelectorAll('style[data-opal-dimension-sheet]')).toHaveLength(1);
+      expect(getComputedStyle(deferredPane).height).toBe('300px');
+
+      fixture.componentInstance.height.set('450px');
+      fixture.detectChanges();
+      expect(getComputedStyle(fixture.nativeElement.querySelector('#first')).height).toBe('450px');
+      expect(stylesheet.isConnected).toBe(true);
+      expect(getComputedStyle(deferredPane).height).toBe('300px');
+
+      fixture.componentInstance.height.set('300px');
+      fixture.detectChanges();
+      fixture.destroy();
+      expect(getComputedStyle(deferredPane).height).toBe('300px');
+      expect(document.head.querySelectorAll('style[data-opal-dimension-sheet]')).toHaveLength(1);
+      expect(document.head.querySelector('style[data-opal-dimension-sheet]')).toBe(stylesheet);
+    } finally {
+      deferredPane.remove();
+      stylesheet.remove();
+    }
   });
 
   it.each(['1px; color: red', '1px } body { display: none', '</style><style>body{}'])(
