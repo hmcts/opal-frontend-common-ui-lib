@@ -580,6 +580,9 @@
     "./services/history-transformation-service": {
       "import": "./fesm2022/hmcts-opal-frontend-common-services-history-transformation-service.mjs"
     },
+    "./services/header-back-link-service": {
+      "import": "./fesm2022/hmcts-opal-frontend-common-services-header-back-link-service.mjs"
+    },
     "./services/transfer-state-service": {
       "import": "./fesm2022/hmcts-opal-frontend-common-services-transfer-state-service.mjs"
     },
