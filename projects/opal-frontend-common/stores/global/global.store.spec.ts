@@ -35,6 +35,21 @@ describe('GlobalStore', () => {
     expect(store.userStateCacheExpirationMilliseconds()).toBe(1800000);
     expect(store.userStateDomain()).toBeUndefined();
     expect(store.featureFlagConfig()).toEqual({} as ITransferStateFeatureFlagConfig);
+    expect(store.pageBackLink()).toBeNull();
+  });
+
+  it('should clear only the active Back link registration', () => {
+    const first = { onClick: () => undefined };
+    const second = { ...first };
+    store.setPageBackLink(first);
+    expect(store.pageBackLink()).toBe(first);
+
+    store.setPageBackLink(second);
+    store.clearPageBackLink(first);
+    expect(store.pageBackLink()).toBe(second);
+
+    store.clearPageBackLink(second);
+    expect(store.pageBackLink()).toBeNull();
   });
 
   it('should update authenticated state', () => {

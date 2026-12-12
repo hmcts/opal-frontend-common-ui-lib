@@ -9,6 +9,7 @@ import { ISessionTokenExpiry } from '@hmcts/opal-frontend-common/services/sessio
 import { IGlobalErrorState } from '@hmcts/opal-frontend-common/stores/global/interfaces';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import type { PageBackLink } from './types/page-back-link.type';
 
 export const GlobalStore = signalStore(
   { providedIn: 'root' },
@@ -24,8 +25,17 @@ export const GlobalStore = signalStore(
     userStateCacheExpirationMilliseconds: 1800000,
     userStateDomain: undefined as string | undefined,
     featureFlagConfig: {} as ITransferStateFeatureFlagConfig,
+    pageBackLink: null as PageBackLink | null,
   })),
   withMethods((store) => ({
+    setPageBackLink: (pageBackLink: PageBackLink) => {
+      patchState(store, { pageBackLink });
+    },
+    clearPageBackLink: (registration: PageBackLink) => {
+      if (store.pageBackLink() === registration) {
+        patchState(store, { pageBackLink: null });
+      }
+    },
     setAuthenticated: (authenticated: boolean) => {
       patchState(store, { authenticated });
     },

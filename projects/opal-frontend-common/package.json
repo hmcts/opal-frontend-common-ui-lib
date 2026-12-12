@@ -49,6 +49,9 @@
     ".": {
       "import": "./fesm2022/hmcts-opal-frontend-common.mjs"
     },
+    "./components/abstract/abstract-back-link-base": {
+      "import": "./fesm2022/hmcts-opal-frontend-common-components-abstract-abstract-back-link-base.mjs"
+    },
     "./components/abstract/abstract-form-alias-base": {
       "import": "./fesm2022/hmcts-opal-frontend-common-components-abstract-abstract-form-alias-base.mjs"
     },

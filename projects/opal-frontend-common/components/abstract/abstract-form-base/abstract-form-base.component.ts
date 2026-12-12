@@ -14,11 +14,12 @@ import { IAbstractFormBaseHighPriorityFormError } from './interfaces/abstract-fo
 import { IAbstractFormBaseForm } from './interfaces/abstract-form-base-form.interface';
 import { UtilsService } from '@hmcts/opal-frontend-common/services/utils-service';
 import { IAbstractFormBaseHandleRouteOptions } from './interfaces/abstract-form-base-handleroute-options.interface';
+import { AbstractBackLinkBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-back-link-base';
 
 @Component({
   template: '',
 })
-export abstract class AbstractFormBaseComponent implements OnInit, OnDestroy {
+export abstract class AbstractFormBaseComponent extends AbstractBackLinkBaseComponent implements OnInit, OnDestroy {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
@@ -35,8 +36,6 @@ export abstract class AbstractFormBaseComponent implements OnInit, OnDestroy {
   public formControlErrorMessages!: IAbstractFormControlErrorMessage;
   public formErrorSummaryMessage!: IAbstractFormBaseFormErrorSummaryMessage[];
   public formErrors!: IAbstractFormBaseFormError[];
-
-  constructor() {}
 
   /**
    * Scrolls to a specific form field and attempts to focus on it.
@@ -730,8 +729,9 @@ export abstract class AbstractFormBaseComponent implements OnInit, OnDestroy {
     }
   }
 
-  public ngOnDestroy(): void {
+  public override ngOnDestroy(): void {
     this.ngUnsubscribe.next();
     this.ngUnsubscribe.complete();
+    super.ngOnDestroy();
   }
 }
