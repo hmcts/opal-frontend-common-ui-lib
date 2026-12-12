@@ -45,20 +45,20 @@ describe('CustomVerticalScrollPaneOuterPaneComponent', () => {
     hostComponent.height = '500px';
     fixture.detectChanges();
     const hostElement = fixture.nativeElement.querySelector('.custom-vertical-scroll-pane-outer-pane');
-    expect(hostElement.style.height).toBe('500px');
+    expect(getComputedStyle(hostElement).height).toBe('500px');
+    expect(hostElement.hasAttribute('style')).toBe(false);
   });
 
   it('should fallback to 100% if height input is not provided', () => {
     fixture.detectChanges();
     const hostElement = fixture.nativeElement.querySelector('.custom-vertical-scroll-pane-outer-pane');
-    expect(hostElement.style.height).toBe('100%');
+    expect(getComputedStyle(hostElement).height).toBe('100%');
   });
 
-  it('should fallback to 100% if height input has unrecognised unit', () => {
+  it('should let the browser ignore an unrecognised height unit', () => {
     hostComponent.height = 'random';
     fixture.detectChanges();
     const hostElement = fixture.nativeElement.querySelector('.custom-vertical-scroll-pane-outer-pane');
-    // Invalid CSS values are ignored by the browser, resulting in empty string
-    expect(hostElement.style.height).toBe('');
+    expect(getComputedStyle(hostElement).height).toBe('auto');
   });
 });

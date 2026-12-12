@@ -466,6 +466,9 @@
     "./directives/govuk-button": {
       "import": "./fesm2022/hmcts-opal-frontend-common-directives-govuk-button.mjs"
     },
+    "./directives/nonced-dimension": {
+      "import": "./fesm2022/hmcts-opal-frontend-common-directives-nonced-dimension.mjs"
+    },
     "./directives/trim-leading-trailing-whitespace": {
       "import": "./fesm2022/hmcts-opal-frontend-common-directives-trim-leading-trailing-whitespace.mjs"
     },
