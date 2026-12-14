@@ -1,8 +1,11 @@
 import type { Signal } from '@angular/core';
-import type { UrlTree } from '@angular/router';
 
-/** A page can supply either a resolved router destination or a Back action. */
-export type PageBackLink = {
+export type PageBackLinkAction = {
+  onClick: (event: Event) => void;
   id?: string;
   hidden?: Signal<boolean>;
-} & ({ route: UrlTree; onClick?: never } | { onClick: (event: Event) => void; route?: never });
+  path?: never;
+};
+
+/** The shell renders either an application path or a page-owned Back action. */
+export type PageBackLink = { path: string; onClick?: never; id?: never; hidden?: never } | PageBackLinkAction;

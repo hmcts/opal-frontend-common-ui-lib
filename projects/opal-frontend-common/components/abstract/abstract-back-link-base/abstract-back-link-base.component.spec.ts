@@ -6,8 +6,12 @@ import { AbstractBackLinkBaseComponent } from './abstract-back-link-base.compone
 
 @Component({ template: '' })
 class TestPageComponent extends AbstractBackLinkBaseComponent {
-  public register(onClick: (event: Event) => void): void {
-    this.setBackLink({ onClick });
+  public registerPath(path: string | null): void {
+    this.setBackLink(path);
+  }
+
+  public registerAction(onClick: (event: Event) => void): void {
+    this.setBackLinkAction({ onClick });
   }
 }
 
@@ -21,16 +25,15 @@ class TestPageWithTeardownComponent extends TestPageComponent implements OnDestr
 }
 
 describe('AbstractBackLinkBaseComponent', () => {
-  it('only shows a registration after opting in and clears the current registration on destruction', () => {
+  it('runs the latest Back action and clears it when the page is destroyed', () => {
     const fixture = TestBed.createComponent(TestPageComponent);
     const store = TestBed.inject(GlobalStore);
-    const clearPageBackLink = vi.spyOn(store, 'clearPageBackLink');
     expect(store.pageBackLink()).toBeNull();
 
     const firstAction = vi.fn();
     const latestAction = vi.fn();
-    fixture.componentInstance.register(firstAction);
-    fixture.componentInstance.register(latestAction);
+    fixture.componentInstance.registerAction(firstAction);
+    fixture.componentInstance.registerAction(latestAction);
     const registration = store.pageBackLink();
     const event = new MouseEvent('click');
     registration?.onClick?.(event);
@@ -38,37 +41,50 @@ describe('AbstractBackLinkBaseComponent', () => {
     expect(firstAction).not.toHaveBeenCalled();
 
     fixture.destroy();
-    expect(clearPageBackLink).toHaveBeenCalledExactlyOnceWith(registration);
     expect(store.pageBackLink()).toBeNull();
   });
 
-  it('does not clear a newer page registration when another page is destroyed', () => {
+  it('keeps the newer Back link when two pages register the same path', () => {
     const previous = TestBed.createComponent(TestPageComponent);
     const current = TestBed.createComponent(TestPageComponent);
     const withoutLink = TestBed.createComponent(TestPageComponent);
     const store = TestBed.inject(GlobalStore);
-    const sharedAction = vi.fn();
-    previous.componentInstance.register(sharedAction);
-    const previousLink = store.pageBackLink();
-    current.componentInstance.register(sharedAction);
-    const currentLink = store.pageBackLink();
-
-    expect(currentLink).not.toBe(previousLink);
+    const path = '/previous';
+    previous.componentInstance.registerPath(path);
+    current.componentInstance.registerPath(path);
     previous.destroy();
     withoutLink.destroy();
-    expect(store.pageBackLink()).toBe(currentLink);
+    expect(store.pageBackLink()?.path).toBe(path);
 
     current.destroy();
     expect(store.pageBackLink()).toBeNull();
   });
 
+  it('clears only the calling page’s Back link when passed null', () => {
+    const first = TestBed.createComponent(TestPageComponent).componentInstance;
+    const second = TestBed.createComponent(TestPageComponent).componentInstance;
+    const store = TestBed.inject(GlobalStore);
+
+    first.registerPath(null);
+    expect(store.pageBackLink()).toBeNull();
+
+    first.registerPath('/previous');
+    second.registerPath('/previous');
+    first.registerPath(null);
+    expect(store.pageBackLink()?.path).toBe('/previous');
+
+    second.registerPath(null);
+    expect(store.pageBackLink()).toBeNull();
+    second.registerPath('/after-clear');
+    expect(store.pageBackLink()?.path).toBe('/after-clear');
+  });
+
   it('clears the Back link when a page with its own ngOnDestroy is destroyed', () => {
     const fixture = TestBed.createComponent(TestPageWithTeardownComponent);
     const store = TestBed.inject(GlobalStore);
-    const onClick = vi.fn();
-    fixture.componentInstance.register(onClick);
+    fixture.componentInstance.registerPath('/previous');
     fixture.detectChanges();
-    expect(store.pageBackLink()?.onClick).toBe(onClick);
+    expect(store.pageBackLink()?.path).toBe('/previous');
 
     fixture.destroy();
 

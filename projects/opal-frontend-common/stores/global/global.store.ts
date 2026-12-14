@@ -28,13 +28,14 @@ export const GlobalStore = signalStore(
     pageBackLink: null as PageBackLink | null,
   })),
   withMethods((store) => ({
-    setPageBackLink: (pageBackLink: PageBackLink) => {
-      patchState(store, { pageBackLink });
-    },
-    clearPageBackLink: (registration: PageBackLink) => {
-      if (store.pageBackLink() === registration) {
-        patchState(store, { pageBackLink: null });
-      }
+    registerPageBackLink: (backLink: PageBackLink) => {
+      const registration = { ...backLink };
+      patchState(store, { pageBackLink: registration });
+      return () => {
+        if (store.pageBackLink() === registration) {
+          patchState(store, { pageBackLink: null });
+        }
+      };
     },
     setAuthenticated: (authenticated: boolean) => {
       patchState(store, { authenticated });

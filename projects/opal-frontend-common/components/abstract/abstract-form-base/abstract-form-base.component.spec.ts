@@ -43,7 +43,7 @@ class TestAbstractFormBaseComponent extends AbstractFormBaseComponent {
 })
 class TestAbstractFormBaseWithoutFormComponent extends AbstractFormBaseComponent {
   public registerBackLink(onClick: () => void): void {
-    this.setBackLink({ onClick });
+    this.setBackLinkAction({ onClick });
   }
 }
 

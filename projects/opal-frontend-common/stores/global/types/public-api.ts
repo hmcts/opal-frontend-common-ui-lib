@@ -1,2 +1,2 @@
 export * from './global-store.type';
-export type { PageBackLink } from './page-back-link.type';
+export type { PageBackLink, PageBackLinkAction } from './page-back-link.type';

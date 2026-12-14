@@ -39,16 +39,15 @@ describe('GlobalStore', () => {
   });
 
   it('should clear only the active Back link registration', () => {
-    const first = { onClick: () => undefined };
-    const second = { ...first };
-    store.setPageBackLink(first);
-    expect(store.pageBackLink()).toBe(first);
+    const backLink = { path: '/previous' };
+    const clearFirst = store.registerPageBackLink(backLink);
+    expect(store.pageBackLink()).toEqual(backLink);
 
-    store.setPageBackLink(second);
-    store.clearPageBackLink(first);
-    expect(store.pageBackLink()).toBe(second);
+    const clearSecond = store.registerPageBackLink(backLink);
+    clearFirst();
+    expect(store.pageBackLink()).toEqual(backLink);
 
-    store.clearPageBackLink(second);
+    clearSecond();
     expect(store.pageBackLink()).toBeNull();
   });
 
