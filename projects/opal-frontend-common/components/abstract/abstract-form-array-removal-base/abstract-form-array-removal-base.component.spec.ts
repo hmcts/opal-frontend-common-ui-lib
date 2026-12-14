@@ -1,19 +1,22 @@
+import { Component } from '@angular/core';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AbstractFormArrayRemovalComponent } from './abstract-form-array-removal-base.component';
 import { of } from 'rxjs';
 import { describe, beforeEach, afterAll, it, expect, vi } from 'vitest';
 
+@Component({ template: '' })
 class TestAbstractFormArrayRemovalComponent extends AbstractFormArrayRemovalComponent {
-  constructor() {
-    super();
+  public registerBackLink(path: string): void {
+    this.setBackLink(path);
   }
 }
 
 describe('AbstractFormArrayRemovalBase', () => {
   let component: TestAbstractFormArrayRemovalComponent | null;
-  let fixture: ComponentFixture<TestAbstractFormArrayRemovalComponent> | null;
+  let fixture: ComponentFixture<TestAbstractFormArrayRemovalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -32,13 +35,25 @@ describe('AbstractFormArrayRemovalBase', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(TestAbstractFormArrayRemovalComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   afterAll(() => {
     component = null;
-    fixture = null;
     TestBed.resetTestingModule();
+  });
+
+  it('registers a Back link through the removal base and clears it when the fixture is destroyed', () => {
+    const store = TestBed.inject(GlobalStore);
+    const path = '/previous';
+    expect(store.pageBackLink()).toBeNull();
+
+    fixture.componentInstance.registerBackLink(path);
+    fixture.detectChanges();
+    expect(store.pageBackLink()?.path).toBe(path);
+
+    fixture.destroy();
+
+    expect(store.pageBackLink()).toBeNull();
   });
 
   it('should retrieve control value or default value when control does not exist', () => {
@@ -64,14 +79,14 @@ describe('AbstractFormArrayRemovalBase', () => {
     }
 
     const formArray = new FormArray([
-      new FormGroup({ field1: new FormControl('value1') }),
-      new FormGroup({ field2: new FormControl('value2') }),
-      new FormGroup({ field3: new FormControl('value3') }),
+      new FormGroup({ dynamicField_field_0: new FormControl('first') }),
+      new FormGroup({ dynamicField_field_1: new FormControl('removed') }),
+      new FormGroup({ dynamicField_field_2: new FormControl('last') }),
     ]);
 
-    component['removeControlAndRenumber'](formArray, 1, ['field1', 'field2', 'field3'], 'dynamicField');
+    component['removeControlAndRenumber'](formArray, 1, ['field'], 'dynamicField');
 
-    expect(formArray.length).toBe(2);
+    expect(formArray.getRawValue()).toEqual([{ dynamicField_field_0: 'first' }, { dynamicField_field_1: 'last' }]);
   });
 
   it('should renumber the controls in a FormArray', () => {
@@ -80,14 +95,21 @@ describe('AbstractFormArrayRemovalBase', () => {
     }
 
     const formArray = new FormArray([
-      new FormGroup({ field1: new FormControl('value1') }),
-      new FormGroup({ field2: new FormControl('value2') }),
-      new FormGroup({ field3: new FormControl('value3') }),
+      new FormGroup({ dynamicField_field_0: new FormControl('first') }),
+      new FormGroup({
+        dynamicField_field_2: new FormControl('second'),
+        dynamicField_optional_2: new FormControl('optional value'),
+      }),
+      new FormGroup({ dynamicField_field_3: new FormControl('third') }),
     ]);
 
-    component['renumberControls'](formArray, 1, ['field1', 'field2', 'field3'], 'dynamicField');
+    component['renumberControls'](formArray, 1, ['field', 'optional'], 'dynamicField');
 
-    expect(formArray.length).toBe(3);
+    expect(formArray.getRawValue()).toEqual([
+      { dynamicField_field_0: 'first' },
+      { dynamicField_field_1: 'second', dynamicField_optional_1: 'optional value' },
+      { dynamicField_field_2: 'third' },
+    ]);
   });
 
   it('should update control keys in a form group', () => {
@@ -103,15 +125,11 @@ describe('AbstractFormArrayRemovalBase', () => {
 
     component['updateControlKeys'](formGroup, 0, ['field1', 'field2', 'field3'], 'dynamicField');
 
-    // Ensure old controls are properly removed
-    expect(formGroup.get('dynamicField_field1_1')).toBeFalsy();
-    expect(formGroup.get('dynamicField_field2_1')).toBeFalsy();
-    expect(formGroup.get('dynamicField_field3_1')).toBeFalsy();
-
-    // Ensure new controls are added correctly
-    expect(formGroup.get('dynamicField_field1_0')).toBeTruthy();
-    expect(formGroup.get('dynamicField_field2_0')).toBeTruthy();
-    expect(formGroup.get('dynamicField_field3_0')).toBeTruthy();
+    expect(formGroup.getRawValue()).toEqual({
+      dynamicField_field1_0: 'value1',
+      dynamicField_field2_0: 'value2',
+      dynamicField_field3_0: 'value3',
+    });
   });
 
   it('should navigate to account-details page on handleRoute', () => {
