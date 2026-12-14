@@ -729,9 +729,8 @@ export abstract class AbstractFormBaseComponent extends AbstractBackLinkBaseComp
     }
   }
 
-  public override ngOnDestroy(): void {
+  public ngOnDestroy(): void {
     this.ngUnsubscribe.next();
     this.ngUnsubscribe.complete();
-    super.ngOnDestroy();
   }
 }
