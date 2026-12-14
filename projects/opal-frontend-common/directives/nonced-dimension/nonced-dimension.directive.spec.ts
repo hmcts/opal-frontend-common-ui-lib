@@ -1,5 +1,6 @@
 import { Component, CSP_NONCE, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { createApplication } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NoncedDimensionDirective } from './nonced-dimension.directive';
 
@@ -96,6 +97,33 @@ describe('NoncedDimensionDirective', () => {
       expect(document.head.querySelector('style[data-opal-dimension-sheet]')).toBeNull();
     },
   );
+});
+
+it('keeps a client stylesheet until the last Angular application releases it', async ({ onTestFinished }) => {
+  const config = { providers: [{ provide: CSP_NONCE, useValue: 'test-response-nonce' }] };
+  const firstApp = await createApplication(config);
+  onTestFinished(() => firstApp.destroy());
+  const secondApp = await createApplication(config);
+  onTestFinished(() => secondApp.destroy());
+  const firstHost = document.body.appendChild(document.createElement('div'));
+  const secondHost = document.body.appendChild(document.createElement('div'));
+  onTestFinished(() => {
+    firstHost.remove();
+    secondHost.remove();
+  });
+
+  const firstPane = firstApp.bootstrap(TestHost, firstHost);
+  const secondPane = secondApp.bootstrap(TestHost, secondHost);
+  const secondElement = secondHost.querySelector('#first')!;
+  const sheetSelector = 'style[data-opal-dimension-sheet="height:300px"]';
+
+  expect(document.head.querySelectorAll(sheetSelector)).toHaveLength(1);
+
+  firstPane.destroy();
+  expect(getComputedStyle(secondElement).height).toBe('300px');
+
+  secondPane.destroy();
+  expect(document.head.querySelector(sheetSelector)).toBeNull();
 });
 
 describe('NoncedDimensionDirective server DOM compatibility', () => {

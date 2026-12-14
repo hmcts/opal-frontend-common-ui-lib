@@ -2,12 +2,18 @@ import { DOCUMENT } from '@angular/common';
 import { CSP_NONCE, Directive, ElementRef, Injectable, Input, OnChanges, OnDestroy, inject } from '@angular/core';
 
 type Dimension = 'height' | 'max-height';
+type OwnedRule = { element: HTMLStyleElement; users: number };
+
+const DIMENSION_RULES = Symbol.for('@hmcts/opal-frontend-common/directives/nonced-dimension');
+type StylesheetRoot = HTMLHeadElement & { [DIMENSION_RULES]?: Map<string, OwnedRule> };
 
 @Injectable({ providedIn: 'root' })
 class DimensionStyles {
   private readonly document = inject(DOCUMENT);
   private readonly nonce = inject(CSP_NONCE);
-  private readonly ownedRules = new Map<string, { element: HTMLStyleElement; users: number }>();
+  private readonly root: StylesheetRoot = this.document.head;
+  // Separately bootstrapped apps share these counts. The server's registry is omitted from serialized HTML.
+  private readonly ownedRules = (this.root[DIMENSION_RULES] ??= new Map<string, OwnedRule>());
 
   public acquire(property: Dimension, value: string): string {
     const key = `${property}:${encodeURIComponent(value)}`;
@@ -18,7 +24,7 @@ class DimensionStyles {
     }
 
     // Panes awaiting hydration may still use this server stylesheet. Leave it in place for the life of the document.
-    if (this.document.head.querySelector(`style[data-opal-dimension-sheet="${key}"]`)) {
+    if (this.root.querySelector(`style[data-opal-dimension-sheet="${key}"]`)) {
       return key;
     }
 
@@ -28,7 +34,7 @@ class DimensionStyles {
       element.setAttribute('nonce', this.nonce);
     }
     element.textContent = `[data-opal-dimension="${key}"] { ${property}: ${value}; }`;
-    this.document.head.appendChild(element);
+    this.root.appendChild(element);
     this.ownedRules.set(key, { element, users: 1 });
     return key;
   }
