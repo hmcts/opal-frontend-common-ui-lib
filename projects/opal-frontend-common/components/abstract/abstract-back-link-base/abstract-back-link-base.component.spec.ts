@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, OnDestroy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,9 +18,11 @@ class TestPageComponent extends AbstractBackLinkBaseComponent {
 @Component({ template: '' })
 class TestPageWithTeardownComponent extends TestPageComponent implements OnDestroy {
   public destroyed = false;
+  public onTeardown?: () => void;
 
   public ngOnDestroy(): void {
     this.destroyed = true;
+    this.onTeardown?.();
   }
 }
 
@@ -58,6 +60,68 @@ describe('AbstractBackLinkBaseComponent', () => {
 
     current.destroy();
     expect(store.pageBackLink()).toBeNull();
+  });
+
+  it.each([
+    { kind: 'path', register: (page: TestPageComponent) => page.registerPath('/late') },
+    { kind: 'action', register: (page: TestPageComponent) => page.registerAction(vi.fn()) },
+  ])('keeps the active Back link when a destroyed page attempts to register a $kind', ({ register }) => {
+    const previous = TestBed.createComponent(TestPageComponent);
+    const current = TestBed.createComponent(TestPageComponent);
+    const store = TestBed.inject(GlobalStore);
+
+    previous.destroy();
+    current.componentInstance.registerPath('/current');
+    const registration = store.pageBackLink();
+    expect(registration?.path).toBe('/current');
+
+    expect(() => register(previous.componentInstance)).not.toThrow();
+    expect(store.pageBackLink()).toBe(registration);
+
+    current.destroy();
+    expect(store.pageBackLink()).toBeNull();
+  });
+
+  it.each([
+    { availability: 'with', legacy: false },
+    { availability: 'without', legacy: true },
+  ])('keeps the active Back link during another page’s teardown $availability DestroyRef.destroyed', ({ legacy }) => {
+    const previous = TestBed.createComponent(TestPageWithTeardownComponent);
+    const current = TestBed.createComponent(TestPageComponent);
+    const store = TestBed.inject(GlobalStore);
+    const previousPage = previous.componentInstance;
+    previousPage.onTeardown = () => {
+      previousPage.registerPath('/late');
+      previousPage.registerAction(vi.fn());
+    };
+    previous.detectChanges();
+
+    const destroyRef = previous.debugElement.injector.get(DestroyRef);
+    const destroyRefPrototype: object = Object.getPrototypeOf(destroyRef);
+    const destroyedDescriptor = legacy ? Object.getOwnPropertyDescriptor(destroyRefPrototype, 'destroyed') : undefined;
+    if (destroyedDescriptor) {
+      Reflect.deleteProperty(destroyRefPrototype, 'destroyed');
+    }
+
+    try {
+      if (legacy) {
+        expect(destroyRef).not.toHaveProperty('destroyed');
+      }
+      current.componentInstance.registerPath('/current');
+      const registration = store.pageBackLink();
+      expect(registration?.path).toBe('/current');
+
+      previous.destroy();
+
+      expect(previousPage.destroyed).toBe(true);
+      expect(store.pageBackLink()).toBe(registration);
+      current.destroy();
+      expect(store.pageBackLink()).toBeNull();
+    } finally {
+      if (destroyedDescriptor) {
+        Object.defineProperty(destroyRefPrototype, 'destroyed', destroyedDescriptor);
+      }
+    }
   });
 
   it('clears only the calling page’s Back link when passed null', () => {

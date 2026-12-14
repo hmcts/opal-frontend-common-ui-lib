@@ -1,3 +1,4 @@
+import { untracked } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { LDFlagSet } from 'launchdarkly-js-client-sdk';
 import {
@@ -32,7 +33,7 @@ export const GlobalStore = signalStore(
       const registration = { ...backLink };
       patchState(store, { pageBackLink: registration });
       return () => {
-        if (store.pageBackLink() === registration) {
+        if (untracked<PageBackLink | null>(store.pageBackLink) === registration) {
           patchState(store, { pageBackLink: null });
         }
       };

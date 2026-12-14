@@ -1,3 +1,4 @@
+import { effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GlobalStoreType } from './types/global-store.type';
 import { GlobalStore } from './global.store';
@@ -48,6 +49,37 @@ describe('GlobalStore', () => {
     expect(store.pageBackLink()).toEqual(backLink);
 
     clearSecond();
+    expect(store.pageBackLink()).toBeNull();
+  });
+
+  it('keeps the child’s Back link when the parent releases its previous link in an effect', () => {
+    const parentPath = signal('/one');
+    let parentEffectRuns = 0;
+    let releaseParentLink: (() => void) | undefined;
+    TestBed.runInInjectionContext(() =>
+      effect(() => {
+        parentEffectRuns++;
+        const releasePreviousLink = releaseParentLink;
+        releaseParentLink = store.registerPageBackLink({ path: parentPath() });
+        releasePreviousLink?.();
+      }),
+    );
+
+    TestBed.tick();
+    expect(store.pageBackLink()?.path).toBe('/one');
+
+    parentPath.set('/two');
+    TestBed.tick();
+    expect(store.pageBackLink()?.path).toBe('/two');
+
+    const releaseChildLink = store.registerPageBackLink({ path: '/child' });
+    const childRegistration = store.pageBackLink();
+    expect(childRegistration?.path).toBe('/child');
+    TestBed.tick();
+
+    expect(store.pageBackLink()).toBe(childRegistration);
+    expect(parentEffectRuns).toBe(2);
+    releaseChildLink();
     expect(store.pageBackLink()).toBeNull();
   });
 
