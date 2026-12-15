@@ -105,9 +105,9 @@ export abstract class AbstractFormArrayRemovalComponent {
       event.preventDefault();
     }
     if (nonRelative) {
-      this.router.navigate([route]);
+      void this.router.navigate([route]);
     } else {
-      this.router.navigate([route], { relativeTo: this.activatedRoute.parent });
+      void this.router.navigate([route], { relativeTo: this.activatedRoute.parent });
     }
   }
 }

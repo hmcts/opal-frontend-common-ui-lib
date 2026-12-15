@@ -87,13 +87,13 @@ function handleNonRetriableError(error: unknown, router: Router): void {
 
   switch (statusCode) {
     case 409:
-      router.navigate(['/error/concurrency-failure']);
+      void router.navigate(['/error/concurrency-failure']);
       break;
     case 403:
-      router.navigate(['/error/permission-denied']);
+      void router.navigate(['/error/permission-denied']);
       break;
     default:
-      router.navigate(['/error/internal-server'], {
+      void router.navigate(['/error/internal-server'], {
         state: { operationId },
       });
       break;

@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  ErrorHandler,
   Input,
   OnChanges,
   OnDestroy,
@@ -26,6 +27,7 @@ import { Subject, pairwise, startWith, takeUntil } from 'rxjs';
 })
 export class AlphagovAccessibleAutocompleteComponent implements OnInit, OnDestroy, OnChanges {
   private readonly changeDetector: ChangeDetectorRef = inject(ChangeDetectorRef);
+  private readonly errorHandler = inject(ErrorHandler);
   private _control!: FormControl;
   private readonly ngUnsubscribe = new Subject<void>();
   private describedByObserver: MutationObserver | null = null;
@@ -149,10 +151,12 @@ export class AlphagovAccessibleAutocompleteComponent implements OnInit, OnDestro
    * Configures the auto-complete functionality using the accessible-autocomplete library.
    */
   private configureAutoComplete(): void {
-    import('accessible-autocomplete').then((accessibleAutocomplete) => {
-      accessibleAutocomplete.default(this.buildAutoCompleteProps());
-      this.waitForInputAndApply();
-    });
+    import('accessible-autocomplete')
+      .then((accessibleAutocomplete) => {
+        accessibleAutocomplete.default(this.buildAutoCompleteProps());
+        this.waitForInputAndApply();
+      })
+      .catch((error: unknown) => this.errorHandler.handleError(error));
   }
 
   /**

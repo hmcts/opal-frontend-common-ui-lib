@@ -691,7 +691,7 @@ export abstract class AbstractFormBaseComponent implements OnInit, OnDestroy {
       ...(fragment ? { fragment } : {}),
     };
 
-    this.router.navigate([route], navigationExtras);
+    void this.router.navigate([route], navigationExtras);
   }
 
   /**
