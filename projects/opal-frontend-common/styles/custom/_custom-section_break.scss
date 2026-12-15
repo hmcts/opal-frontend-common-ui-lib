@@ -1,3 +1,4 @@
+@use 'govuk-frontend/dist/govuk/helpers/colour' as *;
 .custom-section-break--4px {
   border-bottom: 4px solid govuk-colour('blue') !important;
 }
