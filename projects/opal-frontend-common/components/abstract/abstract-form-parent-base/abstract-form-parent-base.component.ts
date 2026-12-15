@@ -35,7 +35,7 @@ export abstract class AbstractFormParentBaseComponent {
       ...(fragment ? { fragment } : {}),
     };
 
-    this.router.navigate([route], navigationExtras);
+    void this.router.navigate([route], navigationExtras);
   }
 
   /**
