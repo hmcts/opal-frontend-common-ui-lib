@@ -153,6 +153,40 @@ describe('NoncedDimensionDirective', () => {
     expect(document.head.querySelectorAll('style[data-opal-dimension-sheet]')).toHaveLength(1);
   });
 
+  it('ignores DOM additions and rebinds both panes when their host moves', async ({ onTestFinished }) => {
+    const shadowHost = document.body.appendChild(document.createElement('div'));
+    const shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+    const sibling = document.createElement('div');
+    onTestFinished(() => {
+      sibling.remove();
+      shadowHost.remove();
+    });
+
+    fixture.componentInstance.showSecond = true;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    const panes = host.querySelectorAll('[data-opal-dimension]');
+    const rootLookup = vi.spyOn(panes[0], 'getRootNode');
+    onTestFinished(() => {
+      rootLookup.mockRestore();
+    });
+
+    document.body.appendChild(sibling);
+    await Promise.resolve(); // Let the mutation observer process the addition.
+
+    expect(rootLookup).not.toHaveBeenCalled();
+
+    shadowRoot.appendChild(host);
+    await Promise.resolve();
+
+    const sheetSelector = 'style[data-opal-dimension-sheet="height:300px"]';
+    expect(shadowRoot.querySelectorAll(sheetSelector)).toHaveLength(1);
+    expect(document.head.querySelector(sheetSelector)).toBeNull();
+    expect(getComputedStyle(panes[0]).height).toBe('300px');
+    expect(getComputedStyle(panes[1]).height).toBe('300px');
+  });
+
   it('preserves a shared server-rendered stylesheet for a pane awaiting hydration', () => {
     const stylesheet = document.createElement('style');
     stylesheet.setAttribute('data-opal-dimension-sheet', 'height:300px');

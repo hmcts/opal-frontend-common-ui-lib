@@ -67,7 +67,7 @@ class DimensionStyles {
       watcher = this.zone.runOutsideAngular(() => {
         const callbacks = new Set<() => void>();
         const notify = () => {
-          for (const callback of [...callbacks]) {
+          for (const callback of callbacks) {
             callback();
           }
         };
