@@ -2,4 +2,5 @@ import { CanDeactivateTypes } from '@hmcts/opal-frontend-common/guards/can-deact
 
 export interface ICanDeactivateCanComponentDeactivate {
   canDeactivate: () => CanDeactivateTypes;
+  readonly unsavedChangesMessage?: string;
 }

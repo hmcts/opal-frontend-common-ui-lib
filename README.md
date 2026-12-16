@@ -14,6 +14,7 @@ This is an [Angular Library](https://angular.dev/tools/libraries).
 - [Build](#build)
 - [Using This Library](#using-this-library-in-an-angular-application-eg-opal-frontend)
 - [Authenticated account guard](#authenticated-account-guard)
+- [Unsaved changes guard](#unsaved-changes-guard)
 - [Switching Between Local and Published Versions](#switching-between-local-and-published-versions)
 - [Running unit tests](#running-unit-tests)
 - [Angular code scaffolding](#angular-code-scaffolding)
@@ -124,6 +125,14 @@ request.
 
 For source-level integration and testing guidance, see the
 [authenticated account guard guide](https://github.com/hmcts/opal-frontend-common-ui-lib/blob/main/projects/opal-frontend-common/guards/account/README.md).
+
+## Unsaved changes guard
+
+When a form's `canDeactivate()` returns `false`, `canDeactivateGuard` asks the user to confirm leaving.
+Set the optional `unsavedChangesMessage` string on the guarded component to supply the wording for that form.
+Omit it to keep the standard warning. A clean form leaves without a prompt.
+
+This setting applies to navigation within the app. The browser controls the warning when a user reloads or closes the tab.
 
 ## Switching Between Local and Published Versions
 
