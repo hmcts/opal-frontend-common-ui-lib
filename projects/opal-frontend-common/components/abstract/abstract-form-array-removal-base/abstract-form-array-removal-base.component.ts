@@ -1,9 +1,12 @@
 import { FormArray, FormGroup } from '@angular/forms';
-import { inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractBackLinkBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-back-link-base';
 import { IAbstractFormArrayRemovalBaseControlValue } from './interfaces/abstract-form-array-removal-base-control-value.interface';
 
+@Component({
+  template: '',
+})
 export abstract class AbstractFormArrayRemovalComponent extends AbstractBackLinkBaseComponent {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);

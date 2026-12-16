@@ -1,13 +1,12 @@
-import { Component } from '@angular/core';
+import type { Type } from '@angular/core';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AbstractFormArrayRemovalComponent } from './abstract-form-array-removal-base.component';
 import { of } from 'rxjs';
 import { describe, beforeEach, afterAll, it, expect, vi } from 'vitest';
 
-@Component({ template: '' })
 class TestAbstractFormArrayRemovalComponent extends AbstractFormArrayRemovalComponent {
   public registerBackLink(path: string): void {
     this.setBackLink(path);
@@ -40,6 +39,13 @@ describe('AbstractFormArrayRemovalBase', () => {
   afterAll(() => {
     component = null;
     TestBed.resetTestingModule();
+  });
+
+  it('renders an undecorated subclass imported into TestBed', () => {
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance).toBeInstanceOf(TestAbstractFormArrayRemovalComponent);
+    expect(fixture.nativeElement.textContent).toBe('');
   });
 
   it('registers a Back link through the removal base and clears it when the fixture is destroyed', () => {
@@ -130,6 +136,18 @@ describe('AbstractFormArrayRemovalBase', () => {
       dynamicField_field2_0: 'value2',
       dynamicField_field3_0: 'value3',
     });
+  });
+
+  it('creates the base through its Angular factory and navigates to the supplied route', () => {
+    const baseFixture = TestBed.createComponent(
+      AbstractFormArrayRemovalComponent as Type<AbstractFormArrayRemovalComponent>,
+    );
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    baseFixture.componentInstance.handleRoute('/previous', true);
+
+    expect(navigate).toHaveBeenCalledWith(['/previous']);
+    baseFixture.destroy();
   });
 
   it('should navigate to account-details page on handleRoute', () => {
