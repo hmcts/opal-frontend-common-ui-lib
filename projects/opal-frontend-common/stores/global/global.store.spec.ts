@@ -15,7 +15,7 @@ import {
 import { LAUNCH_DARKLY_CHANGE_FLAGS_MOCK } from '@hmcts/opal-frontend-common/services/launch-darkly-service/mocks';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
-import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import { GLOBAL_BACK_LINK_STATE, GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { describe, beforeEach, it, expect } from 'vitest';
 
 describe('GlobalStore', () => {
@@ -36,20 +36,31 @@ describe('GlobalStore', () => {
     expect(store.userStateCacheExpirationMilliseconds()).toBe(1800000);
     expect(store.userStateDomain()).toBeUndefined();
     expect(store.featureFlagConfig()).toEqual({} as ITransferStateFeatureFlagConfig);
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual({ path: null, onClick: null, id: null, hidden: null });
   });
 
   it('should clear only the active Back link registration', () => {
     const backLink = { path: '/previous' };
     const clearFirst = store.registerPageBackLink(backLink);
-    expect(store.pageBackLink()).toEqual(backLink);
+    expect(store.pageBackLink()).toEqual({ ...GLOBAL_BACK_LINK_STATE, ...backLink });
 
     const clearSecond = store.registerPageBackLink(backLink);
+    const secondRegistration = store.pageBackLink();
     clearFirst();
-    expect(store.pageBackLink()).toEqual(backLink);
+    expect(store.pageBackLink()).toBe(secondRegistration);
 
     clearSecond();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
+  });
+
+  it('stores Back actions with a null path and preserves their ID and visibility signal', () => {
+    const onClick = () => undefined;
+    const hidden = signal(false);
+    const releaseAction = store.registerPageBackLink({ onClick, id: 'back-action', hidden });
+
+    expect(store.pageBackLink()).toEqual({ path: null, onClick, id: 'back-action', hidden });
+    releaseAction();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it('keeps the child’s Back link when the parent releases its previous link in an effect', () => {
@@ -66,21 +77,21 @@ describe('GlobalStore', () => {
     );
 
     TestBed.tick();
-    expect(store.pageBackLink()?.path).toBe('/one');
+    expect(store.pageBackLink().path).toBe('/one');
 
     parentPath.set('/two');
     TestBed.tick();
-    expect(store.pageBackLink()?.path).toBe('/two');
+    expect(store.pageBackLink().path).toBe('/two');
 
     const releaseChildLink = store.registerPageBackLink({ path: '/child' });
     const childRegistration = store.pageBackLink();
-    expect(childRegistration?.path).toBe('/child');
+    expect(childRegistration.path).toBe('/child');
     TestBed.tick();
 
     expect(store.pageBackLink()).toBe(childRegistration);
     expect(parentEffectRuns).toBe(2);
     releaseChildLink();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it('should update authenticated state', () => {

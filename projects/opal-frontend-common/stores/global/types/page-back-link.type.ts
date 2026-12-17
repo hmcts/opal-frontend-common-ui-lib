@@ -1,11 +1,13 @@
 import type { Signal } from '@angular/core';
+import type { PageBackLinkAction } from './page-back-link-action.type';
 
-export type PageBackLinkAction = {
-  onClick: (event: Event) => void;
-  id?: string;
-  hidden?: Signal<boolean>;
-  path?: never;
+export type PageBackLink = {
+  path: string | null;
+  onClick: PageBackLinkAction['onClick'] | null;
+  id: string | null;
+  hidden: Signal<boolean> | null;
 };
 
-/** The shell renders either an application path or a page-owned Back action. */
-export type PageBackLink = { path: string; onClick?: never; id?: never; hidden?: never } | PageBackLinkAction;
+/** A page registers either an application path or a Back action. */
+export type PageBackLinkRegistration =
+  { path: string; onClick?: never; id?: never; hidden?: never } | PageBackLinkAction;

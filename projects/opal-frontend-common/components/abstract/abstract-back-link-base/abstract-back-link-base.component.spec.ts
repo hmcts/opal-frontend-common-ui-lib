@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnDestroy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_BACK_LINK_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { describe, expect, it, vi } from 'vitest';
 import { AbstractBackLinkBaseComponent } from './abstract-back-link-base.component';
 
@@ -30,7 +31,7 @@ describe('AbstractBackLinkBaseComponent', () => {
   it('runs the latest Back action and clears it when the page is destroyed', () => {
     const fixture = TestBed.createComponent(TestPageComponent);
     const store = TestBed.inject(GlobalStore);
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
 
     const firstAction = vi.fn();
     const latestAction = vi.fn();
@@ -43,7 +44,7 @@ describe('AbstractBackLinkBaseComponent', () => {
     expect(firstAction).not.toHaveBeenCalled();
 
     fixture.destroy();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it('keeps the newer Back link when two pages register the same path', () => {
@@ -56,10 +57,10 @@ describe('AbstractBackLinkBaseComponent', () => {
     current.componentInstance.registerPath(path);
     previous.destroy();
     withoutLink.destroy();
-    expect(store.pageBackLink()?.path).toBe(path);
+    expect(store.pageBackLink().path).toBe(path);
 
     current.destroy();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it.each([
@@ -79,7 +80,7 @@ describe('AbstractBackLinkBaseComponent', () => {
     expect(store.pageBackLink()).toBe(registration);
 
     current.destroy();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it.each([
@@ -116,7 +117,7 @@ describe('AbstractBackLinkBaseComponent', () => {
       expect(previousPage.destroyed).toBe(true);
       expect(store.pageBackLink()).toBe(registration);
       current.destroy();
-      expect(store.pageBackLink()).toBeNull();
+      expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
     } finally {
       if (destroyedDescriptor) {
         Object.defineProperty(destroyRefPrototype, 'destroyed', destroyedDescriptor);
@@ -130,17 +131,17 @@ describe('AbstractBackLinkBaseComponent', () => {
     const store = TestBed.inject(GlobalStore);
 
     first.registerPath(null);
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
 
     first.registerPath('/previous');
     second.registerPath('/previous');
     first.registerPath(null);
-    expect(store.pageBackLink()?.path).toBe('/previous');
+    expect(store.pageBackLink().path).toBe('/previous');
 
     second.registerPath(null);
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
     second.registerPath('/after-clear');
-    expect(store.pageBackLink()?.path).toBe('/after-clear');
+    expect(store.pageBackLink().path).toBe('/after-clear');
   });
 
   it('clears the Back link when a page with its own ngOnDestroy is destroyed', () => {
@@ -148,11 +149,11 @@ describe('AbstractBackLinkBaseComponent', () => {
     const store = TestBed.inject(GlobalStore);
     fixture.componentInstance.registerPath('/previous');
     fixture.detectChanges();
-    expect(store.pageBackLink()?.path).toBe('/previous');
+    expect(store.pageBackLink().path).toBe('/previous');
 
     fixture.destroy();
 
     expect(fixture.componentInstance.destroyed).toBe(true);
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 });

@@ -13,6 +13,7 @@ import { ABSTRACT_FORM_BASE_FIELD_ERRORS } from './mocks/abstract-form-base-fiel
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_BACK_LINK_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { IAbstractFormArrayControlValidation } from '../interfaces/abstract-form-array-control-validation.interface';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -1677,9 +1678,9 @@ describe('AbstractFormBaseComponent', () => {
     formFixture.componentInstance.registerBackLink(onClick);
     formFixture.detectChanges();
 
-    expect(store.pageBackLink()?.onClick).toBe(onClick);
+    expect(store.pageBackLink().onClick).toBe(onClick);
     formFixture.destroy();
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it('should skip focusing the error summary when it is not in the document', () => {

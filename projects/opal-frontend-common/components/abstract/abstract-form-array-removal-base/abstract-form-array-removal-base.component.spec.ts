@@ -3,6 +3,7 @@ import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_BACK_LINK_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { AbstractFormArrayRemovalComponent } from './abstract-form-array-removal-base.component';
 import { of } from 'rxjs';
 import { describe, beforeEach, afterAll, it, expect, vi } from 'vitest';
@@ -51,15 +52,15 @@ describe('AbstractFormArrayRemovalBase', () => {
   it('registers a Back link through the removal base and clears it when the fixture is destroyed', () => {
     const store = TestBed.inject(GlobalStore);
     const path = '/previous';
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
 
     fixture.componentInstance.registerBackLink(path);
     fixture.detectChanges();
-    expect(store.pageBackLink()?.path).toBe(path);
+    expect(store.pageBackLink().path).toBe(path);
 
     fixture.destroy();
 
-    expect(store.pageBackLink()).toBeNull();
+    expect(store.pageBackLink()).toEqual(GLOBAL_BACK_LINK_STATE);
   });
 
   it('should retrieve control value or default value when control does not exist', () => {
