@@ -1,3 +1,4 @@
+import { untracked } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { LDFlagSet } from 'launchdarkly-js-client-sdk';
 import {
@@ -8,7 +9,8 @@ import {
 import { ISessionTokenExpiry } from '@hmcts/opal-frontend-common/services/session-service/interfaces';
 import { IGlobalErrorState } from '@hmcts/opal-frontend-common/stores/global/interfaces';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
-import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import { GLOBAL_BACK_LINK_STATE, GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import type { PageBackLink, PageBackLinkRegistration } from './types/page-back-link.type';
 
 export const GlobalStore = signalStore(
   { providedIn: 'root' },
@@ -24,8 +26,23 @@ export const GlobalStore = signalStore(
     userStateCacheExpirationMilliseconds: 1800000,
     userStateDomain: undefined as string | undefined,
     featureFlagConfig: {} as ITransferStateFeatureFlagConfig,
+    pageBackLink: { ...GLOBAL_BACK_LINK_STATE } as PageBackLink,
   })),
   withMethods((store) => ({
+    registerPageBackLink: (backLink: PageBackLinkRegistration) => {
+      const registration: PageBackLink = {
+        path: backLink.path ?? null,
+        onClick: backLink.onClick ?? null,
+        id: backLink.id ?? null,
+        hidden: backLink.hidden ?? null,
+      };
+      patchState(store, { pageBackLink: registration });
+      return () => {
+        if (untracked(store.pageBackLink) === registration) {
+          patchState(store, { pageBackLink: { ...GLOBAL_BACK_LINK_STATE } });
+        }
+      };
+    },
     setAuthenticated: (authenticated: boolean) => {
       patchState(store, { authenticated });
     },
