@@ -29,6 +29,16 @@ describe('MojButtonMenuComponent', () => {
     expect(component.dataButtonText).toBe('Test Button');
   });
 
+  it('should label the menu button with its title and hide the decorative arrow', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    const button = host.querySelector('button')!;
+    const arrow = button.querySelector('svg')!;
+
+    expect(button.textContent?.trim()).toBe('Test Button');
+    expect(arrow.getAttribute('aria-hidden')).toBe('true');
+    expect(arrow.getAttribute('focusable')).toBe('false');
+  });
+
   it('should toggle aria-expanded attribute and isExpanded property', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const button = compiled.querySelector('button') as HTMLButtonElement;

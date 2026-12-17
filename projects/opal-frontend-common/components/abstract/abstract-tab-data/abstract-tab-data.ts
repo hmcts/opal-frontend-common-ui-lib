@@ -123,7 +123,7 @@ export abstract class AbstractTabData {
    */
   public handleTabSwitch(fragment: string): void {
     this.activeTab = fragment;
-    this.router.navigate([], {
+    void this.router.navigate([], {
       relativeTo: this.activatedRoute.parent,
       fragment,
     });
