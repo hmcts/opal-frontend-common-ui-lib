@@ -45,20 +45,20 @@ describe('CustomScrollablePanesComponent', () => {
     hostComponent.height = '300px';
     fixture.detectChanges();
     const scrollWrapper = fixture.nativeElement.querySelector('.custom-scrollable-pane');
-    expect(scrollWrapper.style.height).toBe('300px');
+    expect(getComputedStyle(scrollWrapper).height).toBe('300px');
+    expect(scrollWrapper.hasAttribute('style')).toBe(false);
   });
 
-  it('should fallback to default height when invalid value is provided', () => {
+  it('should let the browser ignore an invalid height', () => {
     hostComponent.height = 'invalid-value';
     fixture.detectChanges();
     const scrollWrapper = fixture.nativeElement.querySelector('.custom-scrollable-pane');
-    // Invalid CSS values are ignored by the browser, resulting in empty string
-    expect(scrollWrapper.style.height).toBe('');
+    expect(getComputedStyle(scrollWrapper).height).toBe('auto');
   });
 
   it('should fallback to default height when no value is provided', () => {
     fixture.detectChanges();
     const scrollWrapper = fixture.nativeElement.querySelector('.custom-scrollable-pane');
-    expect(scrollWrapper.style.height).toBe('100%');
+    expect(getComputedStyle(scrollWrapper).height).toBe('100%');
   });
 });

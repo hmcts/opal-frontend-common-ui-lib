@@ -622,6 +622,7 @@ describe('AlphagovAccessibleAutocompleteComponent', () => {
     const svgOutput = (component as any).renderDropdownArrow(className);
 
     expect(svgOutput).toContain(`<svg class="${className}"`);
+    expect(svgOutput).not.toContain('style=');
     expect(svgOutput).toContain('<path d="M256,298.3');
     expect(svgOutput).toContain('</svg>');
   });
