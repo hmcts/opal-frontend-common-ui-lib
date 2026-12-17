@@ -16,40 +16,15 @@ import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service
  */
 export const UNAUTHENTICATED_SIGN_IN_REDIRECT_INFO = 'opal-frontend-common:unauthenticated-sign-in-redirect';
 
-export type ServerSsoRedirectTarget = 'login' | 'logout';
-
-/** Records an SSO redirect during SSR so the hosting server can send the HTTP redirect. */
-export const SERVER_SSO_REDIRECT = new InjectionToken<(target: ServerSsoRedirectTarget) => void>('serverSsoRedirect');
-
 export const REDIRECT_TO_SSO = new InjectionToken<() => void>('redirectToSsoLogin', {
   providedIn: 'root',
   factory: () => {
     const document = inject(DOCUMENT);
     const platformId = inject(PLATFORM_ID);
-    const serverRedirect = inject(SERVER_SSO_REDIRECT, { optional: true });
 
     return () => {
       if (isPlatformBrowser(platformId)) {
         document.location.href = SSO_ENDPOINTS.login;
-      } else {
-        serverRedirect?.('login');
-      }
-    };
-  },
-});
-
-export const REDIRECT_TO_SSO_LOGOUT = new InjectionToken<() => void>('redirectToSsoLogout', {
-  providedIn: 'root',
-  factory: () => {
-    const document = inject(DOCUMENT);
-    const platformId = inject(PLATFORM_ID);
-    const serverRedirect = inject(SERVER_SSO_REDIRECT, { optional: true });
-
-    return () => {
-      if (isPlatformBrowser(platformId)) {
-        document.location.href = SSO_ENDPOINTS.logout;
-      } else {
-        serverRedirect?.('logout');
       }
     };
   },

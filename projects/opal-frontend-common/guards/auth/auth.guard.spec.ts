@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, RedirectCommand, Router, UrlSegment, UrlSegmentGroup, UrlTree } from '@angular/router';
-import { authGuard, REDIRECT_TO_SSO, REDIRECT_TO_SSO_LOGOUT, SERVER_SSO_REDIRECT } from './auth.guard';
+import { authGuard, REDIRECT_TO_SSO } from './auth.guard';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
@@ -92,7 +92,7 @@ describe('authGuard', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it('redirects a legacy 401 to sign-in', async () => {
+  it('redirects a 401 to sign-in', async () => {
     globalStore.setSsoEnabled(false);
     checkAuthenticatedMock.mockReturnValue(throwError(() => ({ status: 401 })));
 
@@ -129,18 +129,15 @@ describe('authGuard', () => {
     const setupDefaultRedirectToSso = ({
       platformId,
       document,
-      serverRedirect,
     }: {
       platformId: 'browser' | 'server';
       document: { location: { href: string } };
-      serverRedirect?: ReturnType<typeof vi.fn>;
     }) => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         providers: [
           { provide: PLATFORM_ID, useValue: platformId },
           { provide: DOCUMENT, useValue: document },
-          ...(serverRedirect ? [{ provide: SERVER_SSO_REDIRECT, useValue: serverRedirect }] : []),
         ],
       });
 
@@ -149,22 +146,19 @@ describe('authGuard', () => {
 
     it('should set the injected document location href to the SSO login endpoint on the browser platform', () => {
       const document = { location: { href: '' } };
-      const serverRedirect = vi.fn();
 
-      const redirectToSso = setupDefaultRedirectToSso({ platformId: 'browser', document, serverRedirect });
+      const redirectToSso = setupDefaultRedirectToSso({ platformId: 'browser', document });
 
       redirectToSso();
 
       expect(document.location.href).toBe(SSO_ENDPOINTS.login);
-      expect(serverRedirect).not.toHaveBeenCalled();
     });
 
-    it('records a server-side login redirect without changing the document location', () => {
+    it('should not throw or set the injected document location href on the server platform', () => {
       const document = { location: { href: '' } };
-      const serverRedirect = vi.fn();
       vi.stubGlobal('location', undefined);
 
-      const redirectToSso = setupDefaultRedirectToSso({ platformId: 'server', document, serverRedirect });
+      const redirectToSso = setupDefaultRedirectToSso({ platformId: 'server', document });
 
       try {
         expect(() => redirectToSso()).not.toThrow();
@@ -173,61 +167,6 @@ describe('authGuard', () => {
       }
 
       expect(document.location.href).toBe('');
-      expect(serverRedirect).toHaveBeenCalledTimes(1);
-      expect(serverRedirect).toHaveBeenCalledWith('login');
-    });
-  });
-
-  describe('REDIRECT_TO_SSO_LOGOUT', () => {
-    const setupDefaultRedirectToSsoLogout = ({
-      platformId,
-      document,
-      serverRedirect,
-    }: {
-      platformId: 'browser' | 'server';
-      document: { location: { href: string } };
-      serverRedirect?: ReturnType<typeof vi.fn>;
-    }) => {
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({
-        providers: [
-          { provide: PLATFORM_ID, useValue: platformId },
-          { provide: DOCUMENT, useValue: document },
-          ...(serverRedirect ? [{ provide: SERVER_SSO_REDIRECT, useValue: serverRedirect }] : []),
-        ],
-      });
-
-      return TestBed.inject(REDIRECT_TO_SSO_LOGOUT);
-    };
-
-    it('should set the injected document location href to the SSO logout endpoint on the browser platform', () => {
-      const document = { location: { href: '' } };
-      const serverRedirect = vi.fn();
-
-      const redirectToSsoLogout = setupDefaultRedirectToSsoLogout({ platformId: 'browser', document, serverRedirect });
-
-      redirectToSsoLogout();
-
-      expect(document.location.href).toBe(SSO_ENDPOINTS.logout);
-      expect(serverRedirect).not.toHaveBeenCalled();
-    });
-
-    it('records a server-side logout redirect without changing the document location', () => {
-      const document = { location: { href: '' } };
-      const serverRedirect = vi.fn();
-      vi.stubGlobal('location', undefined);
-
-      const redirectToSsoLogout = setupDefaultRedirectToSsoLogout({ platformId: 'server', document, serverRedirect });
-
-      try {
-        expect(() => redirectToSsoLogout()).not.toThrow();
-      } finally {
-        vi.unstubAllGlobals();
-      }
-
-      expect(document.location.href).toBe('');
-      expect(serverRedirect).toHaveBeenCalledTimes(1);
-      expect(serverRedirect).toHaveBeenCalledWith('logout');
     });
   });
 });
