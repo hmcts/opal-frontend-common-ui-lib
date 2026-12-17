@@ -59,5 +59,13 @@
     "vite": "8.4.4",
     "vitest": "^5.0.0"
   },
+  "resolutions": {
+    "@npmcli/run-script@npm:10.0.4/node-gyp": "13.2.0",
+    "@tufjs/models@npm:4.1.0/minimatch": "^11.0.8",
+    "beasties@npm:0.4.1": "0.5.7",
+    "glob@npm:^13.0.0": "14.0.9",
+    "ignore-walk@npm:8.0.0/minimatch": "^11.0.8",
+    "semver@npm:7.7.4": "7.8.6"
+  },
   "packageManager": "yarn@4.19.0"
 }
