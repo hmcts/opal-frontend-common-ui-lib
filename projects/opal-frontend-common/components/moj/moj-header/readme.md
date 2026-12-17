@@ -67,3 +67,57 @@ Feel free to submit issues or pull requests to improve this component.
 ---
 
 This README describes the `moj-header` component API and projected content.
+
+## Header Back link migration
+
+The header projects primary navigation and the header Back renderer after the branded strip. Its existing default slot still projects account-navigation items into the account list. Import these components in the application shell:
+
+```typescript
+import { HeaderBackLinkComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-back-link';
+import { MojHeaderComponent } from '@hmcts/opal-frontend-common/components/moj/moj-header';
+import { MojPrimaryNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-primary-navigation';
+```
+
+```html
+<opal-lib-moj-header [headerLinks]="headerLinks">
+  <ng-container organisationName>HMCTS</ng-container>
+  <ng-container serviceName>Opal</ng-container>
+  <!-- Existing account-navigation items remain in the default slot. -->
+  <opal-lib-moj-primary-navigation primaryNavigation primaryNavigationId="primary-navigation">
+    <!-- Existing primary-navigation items. -->
+  </opal-lib-moj-primary-navigation>
+  <opal-lib-header-back-link />
+</opal-lib-moj-header>
+<main id="main-content">
+  <!-- Global alerts and routed content remain here. -->
+</main>
+```
+
+The renderer is empty when no page has registered a Back link. It places a GOV.UK Back link in a width container inside the banner, after primary navigation. Avoid wrapping `MojHeaderComponent` in another banner.
+
+Pages register their own navigation state with `HeaderBackLinkService`. For example, these fields can go in a routed component class:
+
+```typescript
+import { computed, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HeaderBackLink, HeaderBackLinkService } from '@hmcts/opal-frontend-common/services/header-back-link-service';
+
+private readonly backLinks = inject(HeaderBackLinkService);
+private readonly destroyRef = inject(DestroyRef);
+private readonly router = inject(Router);
+private readonly route = inject(ActivatedRoute);
+
+public readonly showBack = signal(true);
+private readonly backLink = computed<HeaderBackLink | null>(() =>
+  this.showBack()
+    ? { kind: 'route', url: this.router.createUrlTree(['../search'], { relativeTo: this.route }) }
+    : null,
+);
+private readonly backLinkRegistration = this.backLinks.register(this.backLink, this.destroyRef);
+```
+
+The `route` mode uses `RouterLink` and accepts an already constructed `UrlTree`, optional navigation `state`, `replaceUrl` and `skipLocationChange`. Create relative URLs in the page's `ActivatedRoute` context. The `custom` mode takes a real `href` and a click callback. The renderer passes the original `MouseEvent` without preventing its default action. The page callback should call `preventDefault()` only when it takes over ordinary navigation, leaving modified and non-primary clicks to the browser. The `action` mode is for pages without a meaningful href; it uses `href="#"` and prevents hash navigation before calling the page. All modes accept `label` and `id`.
+
+The newest active registration takes precedence. A registration is removed with its owner's `DestroyRef`, or by calling `dispose()`. A retained route can call `setActive(false)` on its registration when detached and `setActive(true)` when reattached. There is no clearing on router navigation start, so a cancelled navigation leaves the current link available. If a reused component changes its route or visibility state, update the signal supplied to `register()`.
+
+Remove the old page-level Back link when migrating a page, otherwise it will have two. Keep global alerts inside `<main>`; they will follow the header Back link in DOM order. Check the application's spacing and skip-link target after moving navigation into the header.

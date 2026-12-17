@@ -1,0 +1,27 @@
+@if (current(); as link) {
+  <div class="govuk-width-container">
+    @switch (link.kind) {
+      @case ('route') {
+        <a
+          class="govuk-back-link"
+          [attr.id]="link.id ?? null"
+          [routerLink]="link.url"
+          [state]="link.state"
+          [replaceUrl]="link.replaceUrl"
+          [skipLocationChange]="link.skipLocationChange"
+          >{{ link.label ?? 'Back' }}</a
+        >
+      }
+      @case ('custom') {
+        <a class="govuk-back-link" [attr.id]="link.id ?? null" [href]="link.href" (click)="link.onClick($event)">
+          {{ link.label ?? 'Back' }}
+        </a>
+      }
+      @case ('action') {
+        <a class="govuk-back-link" [attr.id]="link.id ?? null" href="#" (click)="onActionClick($event, link)">
+          {{ link.label ?? 'Back' }}
+        </a>
+      }
+    }
+  </div>
+}
