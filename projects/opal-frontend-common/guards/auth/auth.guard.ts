@@ -1,4 +1,5 @@
-import { injectSessionRedirect, sessionFailure } from '@hmcts/opal-frontend-common/services/session-service';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
+import { injectSessionRedirect } from '@hmcts/opal-frontend-common/services/session-service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
@@ -55,7 +56,7 @@ export function injectSessionGuard() {
   const sessionGuardFailure = (error: unknown) => {
     const reason = sessionFailure(error);
     if (!reason) return undefined;
-    if (redirectPending() || reason === 'changed') return false;
+    if (redirectPending()) return false;
     if (reason === 'sign-in') return redirectToUnauthenticated();
     if (router.lastSuccessfulNavigation() && globalStore.authenticated()) return false;
     return router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`]);

@@ -10,7 +10,7 @@ import {
   type Routes,
   UrlTree,
 } from '@angular/router';
-import { EMPTY, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { REDIRECT_TO_SSO } from '@hmcts/opal-frontend-common/guards/auth';
@@ -122,7 +122,6 @@ describe('businessUnitRoutePermissionsGuard', () => {
   });
 
   it.each([
-    { status: 401, marker: 'changed', sso: true, expected: false },
     { status: 401, marker: 'sign-in', sso: true, expected: false },
     { status: 401, marker: 'sign-in', sso: false, expected: '/sign-in' },
     { status: 503, marker: 'unavailable', sso: true, expected: '/error/internal-server' },
@@ -136,6 +135,7 @@ describe('businessUnitRoutePermissionsGuard', () => {
     expect(TestBed.inject(REDIRECT_TO_SSO)).toHaveBeenCalledTimes(marker === 'sign-in' && sso ? 1 : 0);
     expect(hasBusinessUnitPermissionAccessMock).not.toHaveBeenCalled();
   });
+
   it('should allow access when the route does not require any permissions', async () => {
     const route = createRoute();
 
@@ -288,14 +288,6 @@ describe('businessUnitRoutePermissionsGuard', () => {
     expect(resolveBusinessUnitIdMock).not.toHaveBeenCalled();
     expect(hasBusinessUnitPermissionAccessMock).not.toHaveBeenCalled();
     expect(router.serializeUrl(result as UrlTree)).toBe('/access-denied');
-  });
-
-  it('cancels navigation without denying permission when the lookup is superseded', async () => {
-    getLoggedInUserStateMock.mockReturnValueOnce(EMPTY);
-
-    expect(await runGuard(createRoute([77]))).toBe(false);
-    expect(resolveBusinessUnitIdMock).not.toHaveBeenCalled();
-    expect(hasBusinessUnitPermissionAccessMock).not.toHaveBeenCalled();
   });
 
   it('should redirect when user state cannot be loaded', async () => {

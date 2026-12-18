@@ -42,22 +42,17 @@ state after authentication succeeds.
 
 ## Session renewal
 
-Register `sessionContextInterceptor` from `@hmcts/opal-frontend-common/services/session-service`
-after `httpErrorInterceptor` and before the digest and retry interceptors. Register it on any separate
-protected upload client too. The first successful authentication or account lookup pins the login for
-this page. The interceptor sends `X-Opal-Login` only to same-origin protected endpoints. Node handles
-silent renewal before dispatch. Angular never retries a session failure or stores credentials.
+Node handles renewal before dispatch. The UI recognises two responses from protected endpoints using
+the HTTP status and the `X-Opal-Session` header.
 
-Only an exact HTTP status and `X-Opal-Session` pair from a protected endpoint selects these outcomes.
-
-| Marked response | Browser behaviour |
+| Response | Browser behaviour |
 | --- | --- |
-| 401 `sign-in` | Clear stale state. With SSO enabled, stop protected requests and redirect once to `/sso/login`. A local login uses the existing `/sign-in` route. |
-| 401 `changed` | Clear the stale page and return home. Leave the replacement login intact. |
-| 503 `unavailable` | On initial navigation, open the service error page. During editing, cancel navigation and show the existing banner. A blocked account lookup expires the permissions cache. The editor keeps its displayed data until a new check succeeds. |
+| 401 with `sign-in` | Clear cached account data and redirect once to SSO. Stub logins keep their existing local sign-in route. |
+| 503 with `unavailable` | Show the error banner and keep the current page and unsaved changes. If no page has loaded yet, show the service error page. |
 
-Use `injectSessionRedirect()` in the application shell to remove the editor before the browser leaves.
-A full sign-in may lose unsaved changes. A successful silent renewal leaves the editor in place.
+Angular never replays a failed write. A full sign-in can discard unsaved edits.
+During a temporary outage, a failed account lookup expires the permissions cache for the next check
+and keeps the displayed account data in place.
 
 ## Ordinary outcomes
 
@@ -71,13 +66,10 @@ A full sign-in may lose unsaved changes. A successful silent renewal leaves the 
 | The account lookup reports another error, including HTTP 401 after successful authentication | Clear stale account state and show `/error/internal-server`. Leave the session intact so the user can retry. |
 
 The guard requests `getLoggedInUserState({ clearOnError: true })`. The service clears stale permissions even
-when the HTTP interceptor redirects before the guard receives the error. Clearing the cache or starting a refresh
-cancels the superseded HTTP lookup before it can redirect a newer login. Guards waiting on that lookup
-return `false` to cancel navigation without a permission denial. A refresh that runs independently of the guard keeps the last known state on failure.
+when the HTTP interceptor redirects before the guard receives the error. A failure from an invalidated request
+cannot clear a newer session. A refresh that runs independently of the guard keeps the last known state on failure.
 The interceptor still handles retriable HTTP 409 responses with a banner and completes the request without
-forwarding an error. The business-unit permission guard requests `requireResponse: true` so that an
-empty response from a current lookup follows the configured denial route. A superseded request still
-cancels navigation quietly. Other subscribers to the same lookup keep their usual behaviour.
+forwarding an error.
 
 For failures sent to `/error/internal-server`, the guard or interceptor passes the operation ID in navigation
 state. The service error page displays that code once, or `Unavailable` when no valid code is supplied.

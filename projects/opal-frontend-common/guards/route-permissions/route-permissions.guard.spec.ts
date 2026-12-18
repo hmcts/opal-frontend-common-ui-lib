@@ -10,8 +10,9 @@ import {
 } from '@angular/router';
 import { routePermissionsGuard } from './route-permissions.guard';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { EMPTY, firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { handleObservableResult } from '../helpers/handle-observable-result';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { ROUTE_PERMISSIONS_MOCK } from './mocks/route-permissions.mock';
@@ -33,7 +34,7 @@ async function runRoutePermissionGuard(
     root: new ActivatedRouteSnapshot(),
   };
   const result = TestBed.runInInjectionContext(() => guard(dummyRoute, dummyState));
-  const authenticated = result instanceof Observable ? await firstValueFrom(result) : result;
+  const authenticated = result instanceof Observable ? await handleObservableResult(result) : result;
   return authenticated;
 }
 
@@ -102,16 +103,6 @@ describe('routePermissionsGuard', () => {
     expect(guard).toBeTruthy();
   });
 
-  it('cancels navigation without denying permission when the lookup is superseded', async () => {
-    getLoggedInUserStateMock.mockReturnValueOnce(EMPTY);
-
-    const guard = await runRoutePermissionGuard(routePermissionsGuard, ROUTE_PERMISSIONS_MOCK['test-route'], urlPath);
-
-    expect(guard).toBe(false);
-    expect(getUniquePermissionsMock).not.toHaveBeenCalled();
-    expect(createUrlTreeMock).not.toHaveBeenCalled();
-  });
-
   it('should re-route if no access', async () => {
     getUniquePermissionsMock.mockReturnValue([999]);
     await runRoutePermissionGuard(routePermissionsGuard, ROUTE_PERMISSIONS_MOCK['test-route'], urlPath);
@@ -162,7 +153,7 @@ describe('routePermissionsGuard', () => {
     };
 
     const result = TestBed.runInInjectionContext(() => routePermissionsGuard(dummyRoute, dummyState));
-    const authenticated = result instanceof Observable ? await firstValueFrom(result) : result;
+    const authenticated = result instanceof Observable ? await handleObservableResult(result) : result;
     expect(authenticated).toBe(true);
   });
 });

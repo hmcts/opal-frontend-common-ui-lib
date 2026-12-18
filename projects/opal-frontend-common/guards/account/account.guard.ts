@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
-import { map, catchError, defaultIfEmpty, of } from 'rxjs';
+import { map, catchError, of } from 'rxjs';
 import { injectSessionGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -34,7 +34,6 @@ export const accountGuard: CanActivateFn = () => {
 
       return redirectToAccountCreated();
     }),
-    defaultIfEmpty(false),
     catchError((error: unknown) => {
       const result = sessionGuardFailure(error);
       if (result !== undefined) return of(result);

@@ -5,6 +5,7 @@ import {
   ITransferStateAppInsightsConfig,
   ITransferStateFeatureFlagConfig,
 } from '@hmcts/opal-frontend-common/services/transfer-state-service/interfaces';
+import { ISessionTokenExpiry } from '@hmcts/opal-frontend-common/services/session-service/interfaces';
 import { IGlobalErrorState } from '@hmcts/opal-frontend-common/stores/global/interfaces';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
@@ -19,6 +20,7 @@ export const GlobalStore = signalStore(
     ssoEnabled: false,
     launchDarklyConfig: {} as ITransferStateLaunchDarklyConfig,
     appInsightsConfig: {} as ITransferStateAppInsightsConfig,
+    tokenExpiry: {} as ISessionTokenExpiry,
     userStateCacheExpirationMilliseconds: 1800000,
     userStateDomain: undefined as string | undefined,
     featureFlagConfig: {} as ITransferStateFeatureFlagConfig,
@@ -47,6 +49,9 @@ export const GlobalStore = signalStore(
     },
     setAppInsightsConfig: (config: ITransferStateAppInsightsConfig) => {
       patchState(store, { appInsightsConfig: config });
+    },
+    setTokenExpiry: (tokenExpiry: ISessionTokenExpiry) => {
+      patchState(store, { tokenExpiry });
     },
     setUserStateCacheExpirationMilliseconds: (milliseconds: number) => {
       patchState(store, { userStateCacheExpirationMilliseconds: milliseconds });

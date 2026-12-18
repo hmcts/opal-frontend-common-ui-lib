@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { map, catchError, of } from 'rxjs';
-import { injectSessionRedirect, sessionFailure } from '@hmcts/opal-frontend-common/services/session-service';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
+import { injectSessionRedirect } from '@hmcts/opal-frontend-common/services/session-service';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { UNAUTHENTICATED_SIGN_IN_REDIRECT_INFO } from '@hmcts/opal-frontend-common/guards/auth';

@@ -94,10 +94,7 @@ export const businessUnitRoutePermissionsGuard: CanActivateFn = async (route: Ac
   const accessDeniedPath = route.data?.['accessDeniedPath'] ?? `/${PAGES_ROUTING_PATHS.children.accessDenied}`;
 
   try {
-    const userState = await firstValueFrom(opalUserService.getLoggedInUserState({ requireResponse: true }), {
-      defaultValue: null,
-    });
-    if (userState === null) return false;
+    const userState = await firstValueFrom(opalUserService.getLoggedInUserState());
     const businessUnitUsers = userState?.business_unit_users ?? [];
 
     if (!businessUnitUsers.length) {
