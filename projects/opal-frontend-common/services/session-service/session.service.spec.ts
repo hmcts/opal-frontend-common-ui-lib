@@ -49,6 +49,13 @@ describe('SessionService', () => {
     req.flush(mockTokenExpiry);
   });
 
+  it('stores the null expiry returned for a renewable session', () => {
+    const renewable = { expiry: null, warningThresholdInMilliseconds: null };
+    service.getTokenExpiry().subscribe();
+    httpMock.expectOne(SESSION_ENDPOINTS.expiry).flush(renewable);
+    expect(globalStore.tokenExpiry()).toEqual(renewable);
+  });
+
   it('should return cached response', () => {
     service.getTokenExpiry().subscribe((response) => {
       expect(response).toEqual(mockTokenExpiry);

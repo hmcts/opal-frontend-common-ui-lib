@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { signedInGuard } from './signed-in.guard';
@@ -20,6 +20,7 @@ describe('signedInGuard', () => {
   let checkAuthenticatedMock: ReturnType<typeof vi.fn>;
   let createUrlTreeMock: ReturnType<typeof vi.fn>;
   let currentNavigationMock: ReturnType<typeof vi.fn>;
+  let lastSuccessfulNavigationMock: ReturnType<typeof vi.fn>;
 
   const urlPath = '/sign-in';
   const expectedUrl = '/';
@@ -30,9 +31,11 @@ describe('signedInGuard', () => {
 
     createUrlTreeMock = vi.fn(() => new UrlTree());
     currentNavigationMock = vi.fn(() => null);
+    lastSuccessfulNavigationMock = vi.fn(() => null);
     mockRouter = {
       createUrlTree: createUrlTreeMock,
       currentNavigation: currentNavigationMock,
+      lastSuccessfulNavigation: lastSuccessfulNavigationMock,
     } as unknown as Router;
 
     TestBed.configureTestingModule({
@@ -89,6 +92,22 @@ describe('signedInGuard', () => {
 
     expect(authenticated).toBe(true);
     expect(createUrlTreeMock).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('handles a marked outage with a previously activated page = %s', async (mounted) => {
+    lastSuccessfulNavigationMock.mockReturnValue(mounted ? { id: 1 } : null);
+    const headers = new HttpHeaders({ 'X-Opal-Session': 'unavailable' });
+    checkAuthenticatedMock.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503, headers })));
+
+    const result = await runAuthGuardWithContext(getGuardWithDummyUrl(signedInGuard, urlPath));
+
+    if (mounted) {
+      expect(result).toBe(false);
+      expect(createUrlTreeMock).not.toHaveBeenCalled();
+    } else {
+      expect(result).toBeInstanceOf(UrlTree);
+      expect(createUrlTreeMock).toHaveBeenCalledWith([`/${PAGES_ROUTING_PATHS.children.internalServerError}`]);
+    }
   });
 
   it('redirects authentication service failures to the internal-server-error page', async () => {

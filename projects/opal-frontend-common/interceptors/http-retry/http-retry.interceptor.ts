@@ -1,3 +1,4 @@
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { HttpInterceptorFn } from '@angular/common/http';
 import { of, retry, throwError, timer } from 'rxjs';
 import { HTTP_RETRY_POLICY } from './http-retry-policy-token.constant';
@@ -17,7 +18,7 @@ export const httpRetryInterceptor: HttpInterceptorFn = (req, next) => {
     retry({
       count: retryPolicy.retryCount,
       delay: (error, retryAttempt) => {
-        if (!isRetryableError(error, retryPolicy)) {
+        if (sessionFailure(error) || !isRetryableError(error, retryPolicy)) {
           return throwError(() => error);
         }
 

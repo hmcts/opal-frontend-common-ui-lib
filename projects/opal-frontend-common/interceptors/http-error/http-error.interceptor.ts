@@ -1,5 +1,6 @@
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, mergeMap, tap, throwError } from 'rxjs';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
@@ -126,13 +127,26 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const globalStore = inject(GlobalStore);
   const appInsightsService = inject(AppInsightsService);
   const router = inject(Router);
+  const previousBanner = untracked(globalStore.bannerError);
 
   return next(req).pipe(
     tap(() => {
-      globalStore.resetBannerError();
+      // A slower request must not clear an error that arrived while it was in flight.
+      if (untracked(globalStore.bannerError) === previousBanner) globalStore.resetBannerError();
     }),
-    catchError((failure: Error) =>
-      decodeBlobHttpError(failure).pipe(
+    catchError((failure: Error) => {
+      const reason = sessionFailure(failure);
+      if (reason) {
+        // Keep the form mounted on a transient outage. Login redirects belong to the session interceptor.
+        if (reason === 'unavailable') {
+          // A cancelled first attempt can set navigated without ever mounting a page.
+          if (router.currentNavigation() && !router.lastSuccessfulNavigation())
+            handleNonRetriableError(failure, router);
+          else handleRetriableError(failure, globalStore);
+        }
+        return throwError(() => failure);
+      }
+      return decodeBlobHttpError(failure).pipe(
         mergeMap((error) => {
           const isBrowser = typeof globalThis !== 'undefined';
           const statusCode = getStatusCode(error);
@@ -164,7 +178,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
 
           return throwError(() => error);
         }),
-      ),
-    ),
+      );
+    }),
   );
 };
