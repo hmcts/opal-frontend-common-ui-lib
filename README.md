@@ -110,16 +110,27 @@ export const routes: Routes = [
 
 Keep the shared pages and public routes outside this subtree. Each protected activation checks the session once,
 including when Angular reuses the route. Only the account lookup can reuse unexpired user state.
-A `false` or `401` authentication result clears cached state and sends the user to SSO login or `/sign-in`.
-If the account lookup fails after a successful check, `OpalUserService` clears stale account state without
+An unmarked `false` or `401` authentication result clears cached state and sends the user to SSO login or `/sign-in`.
+If an ordinary account lookup fails after a successful check, `OpalUserService` clears stale account state without
 signing the user out. The usual destination is `/error/internal-server`. The HTTP error interceptor sends
 non-retriable 403 responses to `/error/permission-denied` and non-retriable 409 responses to
 `/error/concurrency-failure`.
+
+Use `sessionContextInterceptor` after `httpErrorInterceptor` and before digest and retry handling on protected
+clients. Node renews credentials silently. A marked temporary outage keeps the active page mounted and
+blocks the attempted navigation. Use `injectSessionRedirect()` in the shell to remove the editor before
+a required sign-in or a return home after a login change. Both exports are in
+`@hmcts/opal-frontend-common/services/session-service`.
 
 For server-side rendering, register only the public error pages and a catch-all shell. The browser handles sign-in
 and protected routes. Node continues to authenticate and authorise API requests independently.
 
 ### Breaking changes
+
+- Remove access-token countdowns and their `SessionService.getTokenExpiry()` calls. The session-service
+  entry point now contains the renewal interceptor and helpers only. Remove its former `constants`,
+  `interfaces` and `mocks` imports, along with `GlobalStore.tokenExpiry` and `setTokenExpiry`.
+  The permission cache lifetime remains independent of authentication.
 
 - Replace `authenticatedAccountGuard` with the two route levels above.
 - Remove `SERVER_SSO_REDIRECT` providers and `ServerSsoRedirectTarget` handling from the server.

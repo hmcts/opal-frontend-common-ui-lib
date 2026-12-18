@@ -1,3 +1,4 @@
+import { injectSessionGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { inject, InjectionToken } from '@angular/core';
 import {
   type ActivatedRouteSnapshot,
@@ -89,10 +90,14 @@ export const businessUnitRoutePermissionsGuard: CanActivateFn = async (route: Ac
   const opalUserService = inject(OpalUserService);
   const businessUnitResolver = inject(BUSINESS_UNIT_ID_RESOLVER);
   const router = inject(Router);
+  const { sessionGuardFailure } = injectSessionGuard();
   const accessDeniedPath = route.data?.['accessDeniedPath'] ?? `/${PAGES_ROUTING_PATHS.children.accessDenied}`;
 
   try {
-    const userState = await firstValueFrom(opalUserService.getLoggedInUserState());
+    const userState = await firstValueFrom(opalUserService.getLoggedInUserState({ requireResponse: true }), {
+      defaultValue: null,
+    });
+    if (userState === null) return false;
     const businessUnitUsers = userState?.business_unit_users ?? [];
 
     if (!businessUnitUsers.length) {
@@ -110,7 +115,7 @@ export const businessUnitRoutePermissionsGuard: CanActivateFn = async (route: Ac
     );
 
     return hasAccess ? true : toAccessDeniedUrlTree(route, router, `${accessDeniedPath}`);
-  } catch {
-    return toAccessDeniedUrlTree(route, router, `${accessDeniedPath}`);
+  } catch (error) {
+    return sessionGuardFailure(error) ?? toAccessDeniedUrlTree(route, router, `${accessDeniedPath}`);
   }
 };

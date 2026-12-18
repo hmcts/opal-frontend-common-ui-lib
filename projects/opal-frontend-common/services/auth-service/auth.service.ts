@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
 import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service/constants';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 
 @Injectable({
@@ -27,7 +28,7 @@ export class AuthService {
       )
       .pipe(
         catchError((error) => {
-          this.globalStore.setAuthenticated(false);
+          if (sessionFailure(error) !== 'unavailable') this.globalStore.setAuthenticated(false);
           return throwError(() => error);
         }),
       );

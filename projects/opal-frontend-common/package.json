@@ -1,6 +1,6 @@
 {
   "name": "@hmcts/opal-frontend-common",
-  "version": "0.0.130",
+  "version": "0.0.131",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -618,15 +618,6 @@
     },
     "./services/session-service": {
       "import": "./fesm2022/hmcts-opal-frontend-common-services-session-service.mjs"
-    },
-    "./services/session-service/interfaces": {
-      "import": "./fesm2022/hmcts-opal-frontend-common-services-session-service-interfaces.mjs"
-    },
-    "./services/session-service/constants": {
-      "import": "./fesm2022/hmcts-opal-frontend-common-services-session-service-constants.mjs"
-    },
-    "./services/session-service/mocks": {
-      "import": "./fesm2022/hmcts-opal-frontend-common-services-session-service-mocks.mjs"
     },
     "./services/sort-service": {
       "import": "./fesm2022/hmcts-opal-frontend-common-services-sort-service.mjs"

@@ -580,15 +580,6 @@
       "@hmcts/opal-frontend-common/services/session-service": [
         "./dist/opal-frontend-common/services/session-service"
       ],
-      "@hmcts/opal-frontend-common/services/session-service/interfaces": [
-        "./dist/opal-frontend-common/services/session-service/interfaces"
-      ],
-      "@hmcts/opal-frontend-common/services/session-service/constants": [
-        "./dist/opal-frontend-common/services/session-service/constants"
-      ],
-      "@hmcts/opal-frontend-common/services/session-service/mocks": [
-        "./dist/opal-frontend-common/services/session-service/mocks"
-      ],
       "@hmcts/opal-frontend-common/services/sort-service": [
         "./dist/opal-frontend-common/services/sort-service"
       ],

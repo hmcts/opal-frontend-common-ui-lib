@@ -1,12 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { GlobalStoreType } from './types/global-store.type';
 import { GlobalStore } from './global.store';
-import { ISessionTokenExpiry } from '@hmcts/opal-frontend-common/services/session-service/interfaces';
 import {
   ITransferStateFeatureFlagConfig,
   ITransferStateLaunchDarklyConfig,
 } from '@hmcts/opal-frontend-common/services/transfer-state-service/interfaces';
-import { SESSION_TOKEN_EXPIRY_MOCK } from '@hmcts/opal-frontend-common/services/session-service/mocks';
 import {
   TRANSFER_STATE_APP_INSIGHTS_CONFIG_MOCK,
   TRANSFER_STATE_LAUNCH_DARKLY_CONFIG_MOCK,
@@ -31,7 +29,6 @@ describe('GlobalStore', () => {
     expect(store.userState()).toEqual({} as IOpalUserState);
     expect(store.ssoEnabled()).toBe(false);
     expect(store.launchDarklyConfig()).toEqual({} as ITransferStateLaunchDarklyConfig);
-    expect(store.tokenExpiry()).toEqual({} as ISessionTokenExpiry);
     expect(store.userStateCacheExpirationMilliseconds()).toBe(1800000);
     expect(store.userStateDomain()).toBeUndefined();
     expect(store.featureFlagConfig()).toEqual({} as ITransferStateFeatureFlagConfig);
@@ -83,11 +80,6 @@ describe('GlobalStore', () => {
     expect(store.appInsightsConfig()).toEqual(config);
   });
 
-  it('should update token expiry', () => {
-    const tokenExpiry = SESSION_TOKEN_EXPIRY_MOCK;
-    store.setTokenExpiry(tokenExpiry);
-    expect(store.tokenExpiry()).toEqual(tokenExpiry);
-  });
   it('should reset banner error state', () => {
     store.setBannerError({ ...GLOBAL_ERROR_STATE, error: true, message: 'banner' });
     store.resetBannerError();

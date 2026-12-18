@@ -1,8 +1,24 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { IOpalUserState } from './interfaces/opal-user-state.interface';
-import { catchError, filter, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  EmptyError,
+  filter,
+  finalize,
+  map,
+  NEVER,
+  Observable,
+  of,
+  ReplaySubject,
+  shareReplay,
+  tap,
+  throwError,
+  throwIfEmpty,
+} from 'rxjs';
 import { OPAL_USER_PATHS } from './constants/opal-user-paths.constant';
 import { OPAL_USER_STATE_RESPONSE_STATUS } from './constants/opal-user-state-response-status.constant';
 import { IOpalUserStateResponse } from './interfaces/opal-user-state-response.interface';
@@ -11,12 +27,18 @@ import type { OpalUserStateStatus } from './interfaces/opal-user-state-status.ty
 
 const USER_STATE_CACHE_TTL_HEADER = 'X-OPAL-User-State-Cache-TTL-Ms';
 
+/** Stop a retired lookup before the session interceptor can act on its response. */
+export const USER_STATE_INVALIDATED = new HttpContextToken<Observable<void>>(() => NEVER);
+
 @Injectable({ providedIn: 'root' })
 export class OpalUserService {
   private readonly http = inject(HttpClient);
   private readonly globalStore = inject(GlobalStore);
-  private inFlightUserState?: { state$: Observable<IOpalUserState>; clearOnError: boolean };
-  private userStateRequestGeneration = 0;
+  private userStateRequest?: {
+    state$?: Observable<IOpalUserState>;
+    clearOnError: boolean;
+    invalidated: ReplaySubject<void>;
+  };
   private userStateCacheExpiresAtMilliseconds = 0;
 
   /**
@@ -136,52 +158,46 @@ export class OpalUserService {
    * Invalidates local cache controls and marks existing in-flight requests as stale.
    */
   private clearLocalUserStateCache(): void {
-    this.userStateRequestGeneration += 1;
+    const previous = this.userStateRequest;
     this.userStateCacheExpiresAtMilliseconds = 0;
-    this.inFlightUserState = undefined;
+    this.userStateRequest = undefined;
+    previous?.invalidated.next();
   }
 
-  /**
-   * Retrieves the logged-in user's state as an observable.
-   *
-   * Uses the global store as a local cache until the effective user-state TTL expires, shares concurrent HTTP
-   * requests, and ignores stale responses after the local cache has been invalidated.
-   *
-   * @param options.clearOnError - Clear stale permissions if an account check uses this request and it fails.
-   * @returns {Observable<IOpalUserState>} An observable that emits the logged-in user's state.
-   */
-  public getLoggedInUserState({ clearOnError = false } = {}): Observable<IOpalUserState> {
+  private getSharedUserState(clearOnError: boolean): Observable<IOpalUserState> {
     const cachedUserState = this.getCachedUserState();
 
     if (cachedUserState) {
       return of(cachedUserState);
     }
 
-    if (this.inFlightUserState) {
-      this.inFlightUserState.clearOnError ||= clearOnError;
-      return this.inFlightUserState.state$;
+    const previous = this.userStateRequest;
+    if (previous?.state$) {
+      previous.clearOnError ||= clearOnError;
+      return previous.state$;
     }
 
-    const requestGeneration = this.userStateRequestGeneration;
+    const invalidated = new ReplaySubject<void>(1);
+    const context = new HttpContext().set(USER_STATE_INVALIDATED, invalidated);
 
     const state$ = this.http
-      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response' })
+      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response', context })
       .pipe(
+        filter(() => this.userStateRequest?.invalidated === invalidated),
         map((response) => ({
           userState: this.toOpalUserState(this.getUserStateResponseBody(response)),
           userStateCacheTtlMilliseconds: this.getUserStateCacheTtlMilliseconds(response),
-          requestGeneration,
         })),
-        filter(({ requestGeneration }) => requestGeneration === this.userStateRequestGeneration),
         tap(({ userState, userStateCacheTtlMilliseconds }) => {
           this.globalStore.setUserState(userState);
           this.userStateCacheExpiresAtMilliseconds = Date.now() + userStateCacheTtlMilliseconds;
         }),
         map(({ userState }) => userState),
         catchError((error: unknown) => {
-          if (requestGeneration === this.userStateRequestGeneration) {
+          if (this.userStateRequest?.invalidated === invalidated) {
             // The HTTP interceptor can redirect and unsubscribe the guard before the failure reaches it.
-            if (this.inFlightUserState?.clearOnError) {
+            // A blocked request leaves the current editor mounted. Expire its permissions for the next check.
+            if (this.userStateRequest.clearOnError && sessionFailure(error) !== 'unavailable') {
               this.clearUserStateCache();
             } else {
               this.userStateCacheExpiresAtMilliseconds = 0;
@@ -191,15 +207,41 @@ export class OpalUserService {
           return throwError(() => error);
         }),
         finalize(() => {
-          if (requestGeneration === this.userStateRequestGeneration) {
-            this.inFlightUserState = undefined;
+          if (this.userStateRequest?.invalidated === invalidated) {
+            // shareReplay can resubscribe after an error. Keep its cancellation signal until the next lookup.
+            this.userStateRequest.state$ = undefined;
           }
         }),
         shareReplay(1),
       );
 
-    this.inFlightUserState = { state$, clearOnError };
+    this.userStateRequest = { state$, clearOnError, invalidated };
+    previous?.invalidated.next();
     return state$;
+  }
+
+  /**
+   * Retrieves the logged-in user's state as an observable.
+   *
+   * Uses the global store as a local cache until the effective user-state TTL expires, shares concurrent HTTP
+   * requests, and ignores stale responses after the local cache has been invalidated.
+   *
+   * @param options.clearOnError - Clear stale permissions on account lookup errors. A session outage expires the cache in place.
+   * @param options.requireResponse - Treat an empty response as a failed lookup unless the request was superseded.
+   * @returns {Observable<IOpalUserState>} An observable that emits the logged-in user's state.
+   */
+  public getLoggedInUserState({ clearOnError = false, requireResponse = false } = {}): Observable<IOpalUserState> {
+    const state$ = this.getSharedUserState(clearOnError);
+    if (!requireResponse) return state$;
+
+    // A retriable 409 also completes without a value. Only a superseded lookup should cancel navigation.
+    const request = this.userStateRequest;
+    return state$.pipe(
+      throwIfEmpty(),
+      catchError((error: unknown) =>
+        error instanceof EmptyError && request !== this.userStateRequest ? EMPTY : throwError(() => error),
+      ),
+    );
   }
 
   /**

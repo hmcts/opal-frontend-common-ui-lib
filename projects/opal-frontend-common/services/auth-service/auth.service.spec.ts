@@ -63,4 +63,13 @@ describe('AuthService', () => {
 
     req.flush('401 error', { status: 401, statusText: 'Not Authenticated' });
   });
+
+  it('keeps a mounted session during a pre-dispatch outage', () => {
+    globalStore.setAuthenticated(true);
+    service.checkAuthenticated().subscribe({ error: () => undefined });
+    httpMock
+      .expectOne(SSO_ENDPOINTS.authenticated)
+      .flush({}, { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } });
+    expect(globalStore.authenticated()).toBe(true);
+  });
 });

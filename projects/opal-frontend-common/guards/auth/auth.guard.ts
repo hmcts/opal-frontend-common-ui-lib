@@ -1,3 +1,4 @@
+import { injectSessionRedirect, sessionFailure } from '@hmcts/opal-frontend-common/services/session-service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
@@ -30,15 +31,17 @@ export const REDIRECT_TO_SSO = new InjectionToken<() => void>('redirectToSsoLogi
   },
 });
 
-export const authGuard: CanActivateFn = () => {
-  const authService: AuthService = inject(AuthService);
+/** Use the same sign-in redirect for authentication, account and permission checks. */
+export function injectSessionGuard() {
   const opalUserService = inject(OpalUserService);
   const globalStore: GlobalStoreType = inject(GlobalStore);
   const router = inject(Router);
   const redirectToSsoLogin = inject(REDIRECT_TO_SSO);
+  const redirectPending = injectSessionRedirect();
 
   const redirectToUnauthenticated = () => {
     opalUserService.clearUserStateCache();
+    globalStore.setAuthenticated(false);
     if (globalStore.ssoEnabled()) {
       redirectToSsoLogin();
       return false;
@@ -49,12 +52,31 @@ export const authGuard: CanActivateFn = () => {
     });
   };
 
+  const sessionGuardFailure = (error: unknown) => {
+    const reason = sessionFailure(error);
+    if (!reason) return undefined;
+    if (redirectPending() || reason === 'changed') return false;
+    if (reason === 'sign-in') return redirectToUnauthenticated();
+    if (router.lastSuccessfulNavigation() && globalStore.authenticated()) return false;
+    return router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`]);
+  };
+
+  return { redirectToUnauthenticated, sessionGuardFailure };
+}
+
+export const authGuard: CanActivateFn = () => {
+  const authService: AuthService = inject(AuthService);
+  const router = inject(Router);
+  const { redirectToUnauthenticated, sessionGuardFailure } = injectSessionGuard();
+
   const redirectToInternalServerError = () =>
     router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`]);
 
   return authService.checkAuthenticated().pipe(
     map((authenticated) => (authenticated ? true : redirectToUnauthenticated())),
     catchError((error: unknown) => {
+      const result = sessionGuardFailure(error);
+      if (result !== undefined) return of(result);
       if (hasHttpStatus(error, 401)) {
         return of(redirectToUnauthenticated());
       }
