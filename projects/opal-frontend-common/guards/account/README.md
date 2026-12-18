@@ -1,86 +1,84 @@
-# Authenticated Account Guard
+# Account guard
 
-`authenticatedAccountGuard` protects routes that need both a valid authenticated session and the logged-in user's
-account state. It performs those checks in sequence: authentication is checked first, and user state is requested only
-after authentication succeeds.
+Use `accountGuard` after `authGuard` in the browser. The parent guard checks the session before Angular
+activates its children. Guards in the same array can start concurrently.
 
-Use it instead of placing `authGuard` and `accountGuard` in the same route guard array when the account check depends on
-authentication. Angular can subscribe to asynchronous guards in an array concurrently, so an array does not provide
-that sequencing.
+## Protected browser routes
 
-## Import and route setup
+The shared `/access-denied` route uses this pattern. Keep permission checks and protected resolvers below
+the account check. Avoid repeating either guard on descendants.
 
 ```ts
-import { type Routes } from '@angular/router';
-import { authenticatedAccountGuard } from '@hmcts/opal-frontend-common/guards/account';
+import type { Routes } from '@angular/router';
+import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
+import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 
 export const routes: Routes = [
   {
     path: 'fines',
-    canActivateChild: [authenticatedAccountGuard],
+    canActivate: [authGuard],
+    runGuardsAndResolvers: 'always',
     children: [
       {
-        path: 'accounts/:accountId',
-        loadComponent: () => import('./account.component').then((component) => component.AccountComponent),
+        path: '',
+        canActivate: [accountGuard],
+        runGuardsAndResolvers: 'always',
+        children: [
+          {
+            path: 'accounts/:accountId',
+            loadComponent: () => import('./account.component').then((component) => component.AccountComponent),
+          },
+        ],
       },
     ],
   },
 ];
 ```
 
-Apply the guard at the protected route boundary. Do not also add a redundant authentication guard to each child unless a
-route has an additional, distinct authentication requirement.
+Setting `runGuardsAndResolvers` to `'always'` on both levels covers sibling and query changes that reuse the
+parent routes. Each activation that reaches the outer guard makes one `/sso/authenticated` request.
+A redirect to another protected route starts a new check. The account guard can reuse unexpired account
+state after authentication succeeds.
 
 ## Outcomes
 
-| Condition | Result |
+| Result | Browser behaviour |
 | --- | --- |
-| Authentication returns `true` and user state is `active` | Navigation continues. |
-| Authentication returns `false` or authentication returns `401` | The cached user state is cleared and the user is sent to the configured SSO login or `/sign-in`. |
-| User-state request returns `401` after authentication succeeds | The cached user state is cleared and the mismatched session is ended. In SSO mode, the browser navigates to `/sso/logout` so its Azure redirect can complete; otherwise the user is sent to `/sign-in`. |
-| User state is not `active` | The user is sent to `/account-created`. |
-| Authentication or user-state request fails for another reason | The user is sent to `/error/internal-server`. |
+| Authentication returns `false` or HTTP 401 | Clear cached state, skip the account lookup and go to SSO login or `/sign-in`. |
+| Authentication fails for another reason | Show `/error/internal-server` and skip the account lookup. |
+| The account is active | Continue to the protected page. |
+| The account has any other status | Go to `/account-created`, which checks authentication only. |
+| The account lookup returns a non-retriable HTTP 403 or 409 | Clear stale account state. The interceptor sends a 403 to `/error/permission-denied` and a 409 to `/error/concurrency-failure`. |
+| The account lookup reports another error, including HTTP 401 after successful authentication | Clear stale account state and show `/error/internal-server`. Leave the session intact so the user can retry. |
 
-## SSO redirects during server-side rendering
+The guard requests `getLoggedInUserState({ clearOnError: true })`. The service clears stale permissions even
+when the HTTP interceptor redirects before the guard receives the error. A failure from an invalidated request
+cannot clear a newer session. A refresh that runs independently of the guard keeps the last known state on failure.
+The interceptor still handles retriable HTTP 409 responses with a banner and completes the request without
+forwarding an error.
 
-The browser redirect helpers record `login` and `logout` with `SERVER_SSO_REDIRECT` when they run on the server.
-An application using Angular's `CommonEngine` must provide a callback for each render and send the HTTP redirect after
-rendering. `CommonEngine.render()` returns HTML, so it cannot update the Express response by itself. Map only these two
-targets to the application's configured SSO endpoints; do not accept an arbitrary URL from route state.
+For failures sent to `/error/internal-server`, the guard or interceptor passes the operation ID in navigation
+state. The service error page displays that code once, or `Unavailable` when no valid code is supplied.
+The code stays out of the URL.
 
-```ts
-import { SERVER_SSO_REDIRECT, type ServerSsoRedirectTarget } from '@hmcts/opal-frontend-common/guards/auth';
+The local redirect to `/sign-in` carries transient router information so `signedInGuard` skips the duplicate
+check. A fresh visit checks authentication and sends an authenticated visitor to `/`.
 
-const ssoRoutes: Record<ServerSsoRedirectTarget, string> = {
-  login: '/sso/login',
-  logout: '/sso/logout',
-};
+## Server rendering and migration
 
-let ssoRedirectTarget: ServerSsoRedirectTarget | undefined;
-const html = await commonEngine.render({
-  // Existing render options...
-  providers: [
-    { provide: SERVER_SSO_REDIRECT, useValue: (target: ServerSsoRedirectTarget) => (ssoRedirectTarget = target) },
-  ],
-});
+Register only the three public error routes (`/error/concurrency-failure`, `/error/permission-denied` and
+`/error/internal-server`) followed by `{ path: '**', children: [] }` in the server router. Render the application
+shell for all other pages. Keep account data and permissions out of the HTML and transfer state. Node continues
+to authenticate and authorise API requests.
 
-if (ssoRedirectTarget) {
-  return res.redirect(302, ssoRoutes[ssoRedirectTarget]);
-}
-res.send(html);
-```
+- Replace `authenticatedAccountGuard` with the parent and child guards shown above.
+- Remove `SERVER_SSO_REDIRECT` and `ServerSsoRedirectTarget` from server providers and response handling.
+  The default `REDIRECT_TO_SSO` login helper changes location only in a browser.
+- Remove uses of `REDIRECT_TO_SSO_LOGOUT` and `AuthService.logout()`. Keep explicit sign-out in the application header.
 
-## Nested routes and request counts
+## Integration checks
 
-When this guard is used with `canActivateChild`, Angular can evaluate it more than once during a nested navigation.
-The guard shares one authentication request between those evaluations for a navigation, including server-side rendering.
-It rechecks authentication for a later navigation. Each SSR request has its own application injector, so this
-navigation-scoped cache is not shared between requests or with browser hydration. Cover at least:
-
-- A direct deep link to a nested protected route.
-- Child-to-child navigation under the protected parent.
-- An unauthenticated deep link, which must not call the user-state endpoint.
-- Separate SSR requests, which must each make their own authentication request.
-
-Do not introduce a process-wide authentication cache beyond this navigation-scoped sharing: authentication state is
-user-specific and must remain safe across sign-out, a different user signing in, and server-side rendering or hydration.
+Test a deep link, a sibling navigation and a query change with warm account state. Verify that a failed
+session check prevents account and permission lookups. Cancel a navigation during each lookup and confirm
+that late responses cannot activate a protected page or restore invalidated state. Test overlapping server
+renders and verify that neither requests session or account data.

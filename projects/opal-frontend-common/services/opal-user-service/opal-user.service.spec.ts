@@ -166,6 +166,17 @@ describe('OpalUserService', () => {
     req.flush(USER_STATE_MOCK);
   });
 
+  it('keeps the last known user state when an explicit refresh fails', () => {
+    globalStore.setUserState(OPAL_USER_STATE_MOCK);
+    const error = vi.fn();
+    service.refreshUserState().subscribe({ error });
+    const req = httpMock.expectOne(OPAL_USER_PATHS.loggedInUserState);
+    req.flush({ retriable: false }, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 503 }));
+    expect(globalStore.userState()).toEqual(OPAL_USER_STATE_MOCK);
+  });
+
   it('should not cache a failed user state request', () => {
     service.getLoggedInUserState().subscribe({
       next: () => expect.fail('Expected user state request to fail'),

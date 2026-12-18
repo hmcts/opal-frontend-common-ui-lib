@@ -15,7 +15,7 @@ const USER_STATE_CACHE_TTL_HEADER = 'X-OPAL-User-State-Cache-TTL-Ms';
 export class OpalUserService {
   private readonly http = inject(HttpClient);
   private readonly globalStore = inject(GlobalStore);
-  private inFlightUserState$?: Observable<IOpalUserState>;
+  private inFlightUserState?: { state$: Observable<IOpalUserState>; clearOnError: boolean };
   private userStateRequestGeneration = 0;
   private userStateCacheExpiresAtMilliseconds = 0;
 
@@ -138,7 +138,7 @@ export class OpalUserService {
   private clearLocalUserStateCache(): void {
     this.userStateRequestGeneration += 1;
     this.userStateCacheExpiresAtMilliseconds = 0;
-    this.inFlightUserState$ = undefined;
+    this.inFlightUserState = undefined;
   }
 
   /**
@@ -147,22 +147,24 @@ export class OpalUserService {
    * Uses the global store as a local cache until the effective user-state TTL expires, shares concurrent HTTP
    * requests, and ignores stale responses after the local cache has been invalidated.
    *
+   * @param options.clearOnError - Clear stale permissions if an account check uses this request and it fails.
    * @returns {Observable<IOpalUserState>} An observable that emits the logged-in user's state.
    */
-  public getLoggedInUserState(): Observable<IOpalUserState> {
+  public getLoggedInUserState({ clearOnError = false } = {}): Observable<IOpalUserState> {
     const cachedUserState = this.getCachedUserState();
 
     if (cachedUserState) {
       return of(cachedUserState);
     }
 
-    if (this.inFlightUserState$) {
-      return this.inFlightUserState$;
+    if (this.inFlightUserState) {
+      this.inFlightUserState.clearOnError ||= clearOnError;
+      return this.inFlightUserState.state$;
     }
 
     const requestGeneration = this.userStateRequestGeneration;
 
-    this.inFlightUserState$ = this.http
+    const state$ = this.http
       .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response' })
       .pipe(
         map((response) => ({
@@ -178,20 +180,26 @@ export class OpalUserService {
         map(({ userState }) => userState),
         catchError((error: unknown) => {
           if (requestGeneration === this.userStateRequestGeneration) {
-            this.userStateCacheExpiresAtMilliseconds = 0;
+            // The HTTP interceptor can redirect and unsubscribe the guard before the failure reaches it.
+            if (this.inFlightUserState?.clearOnError) {
+              this.clearUserStateCache();
+            } else {
+              this.userStateCacheExpiresAtMilliseconds = 0;
+            }
           }
 
           return throwError(() => error);
         }),
         finalize(() => {
           if (requestGeneration === this.userStateRequestGeneration) {
-            this.inFlightUserState$ = undefined;
+            this.inFlightUserState = undefined;
           }
         }),
         shareReplay(1),
       );
 
-    return this.inFlightUserState$;
+    this.inFlightUserState = { state$, clearOnError };
+    return state$;
   }
 
   /**
