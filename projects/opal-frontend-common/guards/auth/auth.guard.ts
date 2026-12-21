@@ -6,7 +6,7 @@ import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
 import { map, catchError, of } from 'rxjs';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
-import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { isStaleUserStateChallenge, OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GlobalStoreType } from '@hmcts/opal-frontend-common/stores/global/types';
 import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service/constants';
@@ -56,7 +56,7 @@ export function injectSessionGuard() {
   const sessionGuardFailure = (error: unknown) => {
     const reason = sessionFailure(error);
     if (!reason) return undefined;
-    if (redirectPending()) return false;
+    if (redirectPending() || isStaleUserStateChallenge(error)) return false;
     if (reason === 'sign-in') return redirectToUnauthenticated();
     if (router.lastSuccessfulNavigation() && globalStore.authenticated()) return false;
     return router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`]);

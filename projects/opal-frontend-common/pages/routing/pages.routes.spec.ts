@@ -247,6 +247,45 @@ describe('shared page routing', () => {
     expect(store.userState()).toEqual({});
   });
 
+  it.each(['clear', 'refresh'])('ignores a delayed sign-in challenge after a cache %s', async (action) => {
+    store.setSsoEnabled(true);
+    store.setAuthenticated(true);
+    const original = firstValueFrom(users.getLoggedInUserState());
+    const stale = http.expectOne('/api/user-state');
+    if (action === 'clear') users.clearUserStateCache();
+
+    const fresh = firstValueFrom(action === 'clear' ? users.getLoggedInUserState() : users.refreshUserState());
+    http.expectOne('/api/user-state').flush(USER_STATE_MOCK);
+    await fresh;
+    stale.flush(false, challenge);
+    await expect(original).rejects.toMatchObject({ status: 401 });
+    TestBed.tick();
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(store.authenticated()).toBe(true);
+    expect(store.userState()).toEqual(OPAL_USER_STATE_MOCK);
+    await expect(firstValueFrom(users.getLoggedInUserState())).resolves.toEqual(OPAL_USER_STATE_MOCK);
+    http.expectNone('/api/user-state');
+  });
+
+  it('stops an outdated account guard without redirecting the new session to sign-in', async () => {
+    store.setSsoEnabled(true);
+    const navigation = router.navigateByUrl('/access-denied');
+    const stale = await authenticateAndWaitForState();
+    const fresh = firstValueFrom(users.refreshUserState());
+    http.expectOne('/api/user-state').flush(USER_STATE_MOCK);
+    await fresh;
+
+    stale.flush(false, challenge);
+    await expect(navigation).resolves.toBe(false);
+    TestBed.tick();
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(login).not.toHaveBeenCalled();
+    expect(store.authenticated()).toBe(true);
+    expect(store.userState()).toEqual(OPAL_USER_STATE_MOCK);
+  });
+
   it('keeps a newer session when an invalidated account lookup fails', async () => {
     const navigation = router.navigateByUrl('/access-denied');
     const stale = await authenticateAndWaitForState();

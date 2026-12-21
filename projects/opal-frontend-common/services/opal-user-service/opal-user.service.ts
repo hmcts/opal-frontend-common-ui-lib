@@ -1,4 +1,4 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -11,6 +11,18 @@ import type { OpalUserStateResponseStatus } from './interfaces/opal-user-state-r
 import type { OpalUserStateStatus } from './interfaces/opal-user-state-status.type';
 
 const USER_STATE_CACHE_TTL_HEADER = 'X-OPAL-User-State-Cache-TTL-Ms';
+
+/** Lets the session interceptor check a lookup before its response reaches this service. */
+const IS_CURRENT_USER_STATE_REQUEST = new HttpContextToken<(() => boolean) | null>(() => null);
+const staleChallenges = new WeakSet<HttpErrorResponse>();
+
+/** Remember an outdated challenge for the guard, which receives the same error without the request context. */
+export function isStaleUserStateChallenge(error: unknown, context?: HttpContext): boolean {
+  if (!(error instanceof HttpErrorResponse)) return false;
+  const isCurrent = context?.get(IS_CURRENT_USER_STATE_REQUEST);
+  if (isCurrent && !isCurrent()) staleChallenges.add(error);
+  return staleChallenges.has(error);
+}
 
 @Injectable({ providedIn: 'root' })
 export class OpalUserService {
@@ -164,23 +176,24 @@ export class OpalUserService {
     }
 
     const requestGeneration = this.userStateRequestGeneration;
+    const isCurrent = () => requestGeneration === this.userStateRequestGeneration;
+    const context = new HttpContext().set(IS_CURRENT_USER_STATE_REQUEST, isCurrent);
 
     const state$ = this.http
-      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response' })
+      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response', context })
       .pipe(
         map((response) => ({
           userState: this.toOpalUserState(this.getUserStateResponseBody(response)),
           userStateCacheTtlMilliseconds: this.getUserStateCacheTtlMilliseconds(response),
-          requestGeneration,
         })),
-        filter(({ requestGeneration }) => requestGeneration === this.userStateRequestGeneration),
+        filter(isCurrent),
         tap(({ userState, userStateCacheTtlMilliseconds }) => {
           this.globalStore.setUserState(userState);
           this.userStateCacheExpiresAtMilliseconds = Date.now() + userStateCacheTtlMilliseconds;
         }),
         map(({ userState }) => userState),
         catchError((error: unknown) => {
-          if (requestGeneration === this.userStateRequestGeneration) {
+          if (isCurrent()) {
             // The HTTP interceptor can redirect and unsubscribe the guard before the failure reaches it.
             // During a session outage keep the displayed account but expire its cached permissions.
             if (this.inFlightUserState?.clearOnError && sessionFailure(error) !== 'unavailable') {
@@ -193,7 +206,7 @@ export class OpalUserService {
           return throwError(() => error);
         }),
         finalize(() => {
-          if (requestGeneration === this.userStateRequestGeneration) {
+          if (isCurrent()) {
             this.inFlightUserState = undefined;
           }
         }),

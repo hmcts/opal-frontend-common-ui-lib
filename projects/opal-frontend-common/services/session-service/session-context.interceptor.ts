@@ -13,7 +13,7 @@ import {
 import { tap } from 'rxjs';
 import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service/constants';
-import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { isStaleUserStateChallenge, OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 
 const SESSION_REDIRECT = new InjectionToken<{ pending: WritableSignal<boolean>; injector: Injector }>(
@@ -41,6 +41,7 @@ export const sessionContextInterceptor: HttpInterceptorFn = (req, next) => {
     tap({
       error: (error: unknown) => {
         if (sessionFailure(error) !== 'sign-in' || !store.ssoEnabled() || pending()) return;
+        if (isStaleUserStateChallenge(error, req.context)) return;
 
         pending.set(true);
         users.clearUserStateCache();

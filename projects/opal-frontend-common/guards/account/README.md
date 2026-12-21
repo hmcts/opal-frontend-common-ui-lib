@@ -50,6 +50,9 @@ the HTTP status and the `X-Opal-Session` header.
 | 401 with `sign-in` | Clear cached account data and redirect once to SSO. Stub logins keep their existing local sign-in route. |
 | 503 with `unavailable` | Show the error banner and keep the current page and unsaved changes. If no page has loaded yet, show the service error page. |
 
+If an account lookup is invalidated, a delayed sign-in challenge from that lookup cannot clear the newer
+account or trigger an SSO redirect. The original caller still receives the 401.
+
 Angular never replays a failed write. A full sign-in can discard unsaved edits.
 During a temporary outage, a failed account lookup expires the permissions cache for the next check
 and keeps the displayed account data in place.
