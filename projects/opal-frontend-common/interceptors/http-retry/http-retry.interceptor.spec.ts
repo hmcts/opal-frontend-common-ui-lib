@@ -1,6 +1,7 @@
 import {
   HttpContext,
   HttpErrorResponse,
+  HttpHeaders,
   HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
@@ -50,6 +51,16 @@ describe('httpRetryInterceptor', () => {
 
     await expect(lastValueFrom(interceptor(request, next))).rejects.toBe(errorResponse);
 
+    expect(attempts()).toBe(1);
+  });
+
+  it('never retries a marked session outage on an opted-in request', async () => {
+    const error = new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'X-Opal-Session': 'unavailable' }) });
+    const request = new HttpRequest('GET', '/opal-user-service/users', {
+      context: withHttpRetry({ retryCount: 2, delayMs: 0, maxDelayMs: 0 }),
+    });
+    const { next, attempts } = getAttemptingHandler(() => error);
+    await expect(lastValueFrom(interceptor(request, next))).rejects.toBe(error);
     expect(attempts()).toBe(1);
   });
 

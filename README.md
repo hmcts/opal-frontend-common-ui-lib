@@ -13,7 +13,7 @@ This is an [Angular Library](https://angular.dev/tools/libraries).
 - [Development server](#development-server)
 - [Build](#build)
 - [Using This Library](#using-this-library-in-an-angular-application-eg-opal-frontend)
-- [Authenticated account guard](#authenticated-account-guard)
+- [Authentication and account guards](#authentication-and-account-guards)
 - [Switching Between Local and Published Versions](#switching-between-local-and-published-versions)
 - [Running unit tests](#running-unit-tests)
 - [Angular code scaffolding](#angular-code-scaffolding)
@@ -79,51 +79,65 @@ Import global styles through the exported style entrypoint:
 
 Do not deep-import from `dist/`, `fesm2022/`, `types/`, or internal source folders.
 
-## Authenticated account guard
+## Authentication and account guards
 
-Use `authenticatedAccountGuard` for a protected route that needs both an authenticated session and the logged-in
-user's account state. It checks authentication before requesting user state, avoiding an unnecessary
-`/api/user-state` request for unauthenticated users.
+In the browser, put `authGuard` on the parent of your protected routes and `accountGuard` on its child.
+Angular can run guards in the same array concurrently. Separate levels ensure authentication finishes before
+the account or permission checks start.
 
 ```ts
-import { type Routes } from '@angular/router';
-import { authenticatedAccountGuard } from '@hmcts/opal-frontend-common/guards/account';
+import type { Routes } from '@angular/router';
+import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
+import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
+import { flowsRouting } from './flows/flows.routes';
 
 export const routes: Routes = [
   {
-    path: 'fines',
-    canActivateChild: [authenticatedAccountGuard],
+    path: '',
+    canActivate: [authGuard],
+    runGuardsAndResolvers: 'always',
     children: [
-      // Protected child routes.
+      {
+        path: '',
+        canActivate: [accountGuard],
+        runGuardsAndResolvers: 'always',
+        children: flowsRouting,
+      },
     ],
   },
 ];
 ```
 
-Do not use `authGuard` and `accountGuard` together in the same route guard array where the account check depends on
-authentication. Angular can subscribe to asynchronous guards in the array concurrently, so that arrangement does not
-guarantee the account request waits for authentication.
+Keep the shared pages and public routes outside this subtree. Each protected activation checks the session once,
+including when Angular reuses the route. Only the account lookup can reuse unexpired user state.
+A `false` or `401` authentication result clears cached state and sends the user to SSO login or `/sign-in`.
+If an ordinary account lookup fails after a successful check, `OpalUserService` clears stale account state without
+signing the user out. The usual destination is `/error/internal-server`. The HTTP error interceptor sends
+non-retriable 403 responses to `/error/permission-denied` and non-retriable 409 responses to
+`/error/concurrency-failure`.
 
-The combined guard redirects an unauthenticated user (an authentication result of `false` or a `401`) to the configured
-SSO login or sign-in page. It allows active accounts, redirects a non-active account state to `/account-created`, and
-redirects unexpected authentication or user-state failures to `/error/internal-server`.
+For server-side rendering, register only the public error pages and a catch-all shell. The browser handles sign-in
+and protected routes. Node continues to authenticate and authorise API requests independently.
 
-If the user-state request returns `401` after authentication succeeds, the guard ends the mismatched session before
-redirecting to the configured SSO login or sign-in page. In an SSO environment it uses a top-level browser navigation
-to `/sso/logout`, allowing the redirect to Azure to complete. This prevents the sign-in guard from redirecting the user
-back to a protected route with the stale session.
+### Silent session renewal
 
-### Nested-route integration
+Node renews access tokens before forwarding protected requests. A successful renewal needs no action in Angular.
+The existing `SessionService.getTokenExpiry()` and `GlobalStore.tokenExpiry` support the `null` expiry and warning
+values that Node returns for renewable sessions.
 
-`canActivateChild` can be evaluated more than once for a nested navigation. The guard shares authentication within one
-navigation, including server-side rendering, so a direct nested deep link makes one authentication request even when the
-guard is evaluated for multiple descendants. It rechecks authentication for later navigations. Each SSR request has its
-own application injector, so the navigation-scoped cache does not cross requests or browser hydration. Verify this for
-direct nested deep links and child-to-child navigation, and verify that an unauthenticated deep link makes no user-state
-request.
+Register `sessionContextInterceptor` after `httpErrorInterceptor` and before the digest and retry interceptors.
+Include it on separate protected upload clients too. Use `injectSessionRedirect()` in the application shell to
+remove the editor before leaving for SSO. Both exports are in `@hmcts/opal-frontend-common/services/session-service`.
 
-For source-level integration and testing guidance, see the
-[authenticated account guard guide](https://github.com/hmcts/opal-frontend-common-ui-lib/blob/main/projects/opal-frontend-common/guards/account/README.md).
+### Breaking changes
+
+- Replace `authenticatedAccountGuard` with the two route levels above.
+- Remove `SERVER_SSO_REDIRECT` providers and `ServerSsoRedirectTarget` handling from the server.
+- Remove references to `REDIRECT_TO_SSO_LOGOUT` and the public `AuthService.logout()` method.
+  Keep the application's explicit header sign-out link.
+
+See the [account guard guide](https://github.com/hmcts/opal-frontend-common-ui-lib/blob/main/projects/opal-frontend-common/guards/account/README.md)
+for the shared routes, cache behaviour and integration checks.
 
 ## Switching Between Local and Published Versions
 

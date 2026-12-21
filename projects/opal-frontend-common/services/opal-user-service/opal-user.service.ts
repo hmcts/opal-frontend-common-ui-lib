@@ -1,5 +1,6 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { IOpalUserState } from './interfaces/opal-user-state.interface';
 import { catchError, filter, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
@@ -11,11 +12,23 @@ import type { OpalUserStateStatus } from './interfaces/opal-user-state-status.ty
 
 const USER_STATE_CACHE_TTL_HEADER = 'X-OPAL-User-State-Cache-TTL-Ms';
 
+/** Lets the session interceptor check a lookup before its response reaches this service. */
+const IS_CURRENT_USER_STATE_REQUEST = new HttpContextToken<(() => boolean) | null>(() => null);
+const staleChallenges = new WeakSet<HttpErrorResponse>();
+
+/** Remember an outdated challenge for the guard, which receives the same error without the request context. */
+export function isStaleUserStateChallenge(error: unknown, context?: HttpContext): boolean {
+  if (!(error instanceof HttpErrorResponse)) return false;
+  const isCurrent = context?.get(IS_CURRENT_USER_STATE_REQUEST);
+  if (isCurrent && !isCurrent()) staleChallenges.add(error);
+  return staleChallenges.has(error);
+}
+
 @Injectable({ providedIn: 'root' })
 export class OpalUserService {
   private readonly http = inject(HttpClient);
   private readonly globalStore = inject(GlobalStore);
-  private inFlightUserState$?: Observable<IOpalUserState>;
+  private inFlightUserState?: { state$: Observable<IOpalUserState>; clearOnError: boolean };
   private userStateRequestGeneration = 0;
   private userStateCacheExpiresAtMilliseconds = 0;
 
@@ -138,7 +151,7 @@ export class OpalUserService {
   private clearLocalUserStateCache(): void {
     this.userStateRequestGeneration += 1;
     this.userStateCacheExpiresAtMilliseconds = 0;
-    this.inFlightUserState$ = undefined;
+    this.inFlightUserState = undefined;
   }
 
   /**
@@ -147,51 +160,61 @@ export class OpalUserService {
    * Uses the global store as a local cache until the effective user-state TTL expires, shares concurrent HTTP
    * requests, and ignores stale responses after the local cache has been invalidated.
    *
+   * @param options.clearOnError - Clear stale permissions if an account check uses this request and it fails.
    * @returns {Observable<IOpalUserState>} An observable that emits the logged-in user's state.
    */
-  public getLoggedInUserState(): Observable<IOpalUserState> {
+  public getLoggedInUserState({ clearOnError = false } = {}): Observable<IOpalUserState> {
     const cachedUserState = this.getCachedUserState();
 
     if (cachedUserState) {
       return of(cachedUserState);
     }
 
-    if (this.inFlightUserState$) {
-      return this.inFlightUserState$;
+    if (this.inFlightUserState) {
+      this.inFlightUserState.clearOnError ||= clearOnError;
+      return this.inFlightUserState.state$;
     }
 
     const requestGeneration = this.userStateRequestGeneration;
+    const isCurrent = () => requestGeneration === this.userStateRequestGeneration;
+    const context = new HttpContext().set(IS_CURRENT_USER_STATE_REQUEST, isCurrent);
 
-    this.inFlightUserState$ = this.http
-      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response' })
+    const state$ = this.http
+      .get<IOpalUserStateResponse>(OPAL_USER_PATHS.loggedInUserState, { observe: 'response', context })
       .pipe(
         map((response) => ({
           userState: this.toOpalUserState(this.getUserStateResponseBody(response)),
           userStateCacheTtlMilliseconds: this.getUserStateCacheTtlMilliseconds(response),
-          requestGeneration,
         })),
-        filter(({ requestGeneration }) => requestGeneration === this.userStateRequestGeneration),
+        filter(isCurrent),
         tap(({ userState, userStateCacheTtlMilliseconds }) => {
           this.globalStore.setUserState(userState);
           this.userStateCacheExpiresAtMilliseconds = Date.now() + userStateCacheTtlMilliseconds;
         }),
         map(({ userState }) => userState),
         catchError((error: unknown) => {
-          if (requestGeneration === this.userStateRequestGeneration) {
-            this.userStateCacheExpiresAtMilliseconds = 0;
+          if (isCurrent()) {
+            // The HTTP interceptor can redirect and unsubscribe the guard before the failure reaches it.
+            // During a session outage keep the displayed account but expire its cached permissions.
+            if (this.inFlightUserState?.clearOnError && sessionFailure(error) !== 'unavailable') {
+              this.clearUserStateCache();
+            } else {
+              this.userStateCacheExpiresAtMilliseconds = 0;
+            }
           }
 
           return throwError(() => error);
         }),
         finalize(() => {
-          if (requestGeneration === this.userStateRequestGeneration) {
-            this.inFlightUserState$ = undefined;
+          if (isCurrent()) {
+            this.inFlightUserState = undefined;
           }
         }),
         shareReplay(1),
       );
 
-    return this.inFlightUserState$;
+    this.inFlightUserState = { state$, clearOnError };
+    return state$;
   }
 
   /**
