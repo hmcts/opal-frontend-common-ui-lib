@@ -690,7 +690,7 @@ export abstract class AbstractFormBaseComponent extends AbstractBackLinkBaseComp
       ...(fragment ? { fragment } : {}),
     };
 
-    this.router.navigate([route], navigationExtras);
+    void this.router.navigate([route], navigationExtras);
   }
 
   /**

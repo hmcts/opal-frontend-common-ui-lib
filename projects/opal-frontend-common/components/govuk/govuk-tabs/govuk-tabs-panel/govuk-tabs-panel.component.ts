@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostBinding, Input, inj
 @Component({
   selector: 'opal-lib-govuk-tabs-panel',
   templateUrl: './govuk-tabs-panel.component.html',
+  styles: ':host { display: block; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GovukTabsPanelComponent {
@@ -12,11 +13,6 @@ export class GovukTabsPanelComponent {
 
   @HostBinding('class') hostClass = 'govuk-tabs__panel';
   @HostBinding('attr.role') role = 'tabpanel';
-  /**
-   * Ensures the panel renders as a block element so GOV.UK padding/border styles wrap content correctly.
-   */
-  @HostBinding('style.display') display = 'block';
-
   @HostBinding('attr.aria-labelledby')
   /**
    * Associates the panel with its tab by ID.

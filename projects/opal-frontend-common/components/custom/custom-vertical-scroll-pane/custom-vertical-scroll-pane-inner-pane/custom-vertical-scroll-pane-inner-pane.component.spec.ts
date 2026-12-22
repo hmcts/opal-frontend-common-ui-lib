@@ -15,24 +15,25 @@ describe('CustomVerticalScrollPaneInnerPaneComponent', () => {
 
     fixture = TestBed.createComponent(CustomVerticalScrollPaneInnerPaneComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('should apply default max-height if no value is provided', () => {
     fixture.detectChanges();
     const div = fixture.debugElement.query(By.css('.custom-vertical-scroll-pane-inner-pane')).nativeElement;
-    expect(div.style.maxHeight).toBe('500px');
+    expect(getComputedStyle(div).maxHeight).toBe('500px');
+    expect(div.hasAttribute('style')).toBe(false);
   });
 
   it('should apply provided max-height', () => {
     fixture.componentRef.setInput('maxHeight', '300px');
     fixture.detectChanges();
     const div = fixture.debugElement.query(By.css('.custom-vertical-scroll-pane-inner-pane')).nativeElement;
-    expect(div.style.maxHeight).toBe('300px');
+    expect(getComputedStyle(div).maxHeight).toBe('300px');
   });
 
   it('should apply sticky-headers class when stickyHeadersEnabled is true', () => {

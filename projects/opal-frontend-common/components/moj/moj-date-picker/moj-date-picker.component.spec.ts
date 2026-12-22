@@ -1,3 +1,4 @@
+import { ErrorHandler } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MojDatePickerComponent } from './moj-date-picker.component';
 import { FormControl } from '@angular/forms';
@@ -49,6 +50,16 @@ describe('MojDatePickerComponent', () => {
     component.configureDatePicker();
     await Promise.resolve();
     expect(initAllSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should report a failed date picker import to Angular', async () => {
+    const failure = new Error('Date picker module unavailable');
+    const handleError = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockImplementation(() => undefined);
+    (component as unknown as DatePickerModuleLoaderHost).loadDatePickerModule = vi.fn().mockRejectedValue(failure);
+
+    component.configureDatePicker();
+
+    await vi.waitFor(() => expect(handleError).toHaveBeenCalledWith(failure));
   });
 
   it('should build describedBy from hint and error', () => {

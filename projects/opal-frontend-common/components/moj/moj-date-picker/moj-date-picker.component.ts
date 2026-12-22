@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
+  ErrorHandler,
   Input,
   OnInit,
   OnDestroy,
@@ -21,6 +22,7 @@ import { addGdsBodyClass } from '@hmcts/opal-frontend-common/components/govuk/he
 })
 export class MojDatePickerComponent implements OnInit, OnDestroy {
   private readonly dateService = inject(DateService);
+  private readonly errorHandler = inject(ErrorHandler);
   private _control!: FormControl;
   private readonly nextRenderRef: ReturnType<typeof afterNextRender>;
   private isDestroyed = false;
@@ -119,12 +121,14 @@ export class MojDatePickerComponent implements OnInit, OnDestroy {
   public configureDatePicker(): void {
     if (this.isDestroyed) return;
 
-    this.loadDatePickerModule().then((datePicker) => {
-      if (this.isDestroyed) return;
+    this.loadDatePickerModule()
+      .then((datePicker) => {
+        if (this.isDestroyed) return;
 
-      addGdsBodyClass();
-      datePicker.initAll();
-    });
+        addGdsBodyClass();
+        datePicker.initAll();
+      })
+      .catch((error: unknown) => this.errorHandler.handleError(error));
   }
 
   public ngOnInit(): void {

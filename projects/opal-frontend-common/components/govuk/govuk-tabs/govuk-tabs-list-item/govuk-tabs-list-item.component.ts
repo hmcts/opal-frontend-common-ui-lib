@@ -64,6 +64,6 @@ export class GovukTabsListItemComponent {
    * Navigates to the provided fragment.
    */
   public activate(fragment: string): void {
-    this.router.navigate(['./'], { relativeTo: this.route, fragment });
+    void this.router.navigate(['./'], { relativeTo: this.route, fragment });
   }
 }

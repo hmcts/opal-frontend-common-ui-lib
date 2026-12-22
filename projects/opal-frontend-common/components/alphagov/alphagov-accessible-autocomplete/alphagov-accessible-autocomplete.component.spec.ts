@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SimpleChange } from '@angular/core';
+import { ErrorHandler, SimpleChange } from '@angular/core';
 import { AlphagovAccessibleAutocompleteComponent } from './alphagov-accessible-autocomplete.component';
 import { AccessibleAutocompleteProps } from 'accessible-autocomplete';
 import { FormControl, Validators } from '@angular/forms';
@@ -40,6 +40,23 @@ describe('AlphagovAccessibleAutocompleteComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should report an autocomplete initialisation failure to Angular', async () => {
+    const failure = new Error('Autocomplete initialisation failed');
+    const handleError = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockImplementation(() => undefined);
+    const autocomplete = fixture!.componentInstance;
+    vi.spyOn(
+      autocomplete as unknown as { buildAutoCompleteProps(): AccessibleAutocompleteProps },
+      'buildAutoCompleteProps',
+    ).mockImplementation(() => {
+      throw failure;
+    });
+
+    autocomplete.getControl.setValue('selected');
+    autocomplete.getControl.setValue(null);
+
+    await vi.waitFor(() => expect(handleError).toHaveBeenCalledWith(failure));
   });
 
   it('should build autocomplete props correctly', () => {
@@ -605,6 +622,7 @@ describe('AlphagovAccessibleAutocompleteComponent', () => {
     const svgOutput = (component as any).renderDropdownArrow(className);
 
     expect(svgOutput).toContain(`<svg class="${className}"`);
+    expect(svgOutput).not.toContain('style=');
     expect(svgOutput).toContain('<path d="M256,298.3');
     expect(svgOutput).toContain('</svg>');
   });

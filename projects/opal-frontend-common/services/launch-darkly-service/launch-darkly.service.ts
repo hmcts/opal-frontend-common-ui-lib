@@ -44,7 +44,7 @@ export class LaunchDarklyService implements OnDestroy {
    */
   private closeLaunchDarklyClient(): void {
     if (this.ldClient) {
-      this.ldClient.close();
+      void this.ldClient.close();
     }
   }
 

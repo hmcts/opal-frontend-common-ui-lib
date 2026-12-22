@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  ErrorHandler,
   Input,
   OnChanges,
   OnDestroy,
@@ -26,6 +27,7 @@ import { Subject, pairwise, startWith, takeUntil } from 'rxjs';
 })
 export class AlphagovAccessibleAutocompleteComponent implements OnInit, OnDestroy, OnChanges {
   private readonly changeDetector: ChangeDetectorRef = inject(ChangeDetectorRef);
+  private readonly errorHandler = inject(ErrorHandler);
   private _control!: FormControl;
   private readonly ngUnsubscribe = new Subject<void>();
   private describedByObserver: MutationObserver | null = null;
@@ -138,7 +140,7 @@ export class AlphagovAccessibleAutocompleteComponent implements OnInit, OnDestro
    */
   private renderDropdownArrow(className: string): string {
     return `
-   <svg class="${className}" style="top: 8px;" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+   <svg class="${className}" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
             <path d="M256,298.3L256,298.3L256,298.3l174.2-167.2c4.3-4.2,11.4-4.1,15.8,0.2l30.6,29.9
                     c4.4,4.3,4.5,11.3,0.2,15.5L264.1,380.9c-2.2,2.2-5.2,3.2-8.1,3c-3,0.1-5.9-0.9-8.1-3L35.2,176.7
                     c-4.3-4.2-4.2-11.2,0.2-15.5L66,131.3c4.4-4.3,11.5-4.4,15.8-0.2L256,298.3z"></path>
@@ -149,10 +151,12 @@ export class AlphagovAccessibleAutocompleteComponent implements OnInit, OnDestro
    * Configures the auto-complete functionality using the accessible-autocomplete library.
    */
   private configureAutoComplete(): void {
-    import('accessible-autocomplete').then((accessibleAutocomplete) => {
-      accessibleAutocomplete.default(this.buildAutoCompleteProps());
-      this.waitForInputAndApply();
-    });
+    import('accessible-autocomplete')
+      .then((accessibleAutocomplete) => {
+        accessibleAutocomplete.default(this.buildAutoCompleteProps());
+        this.waitForInputAndApply();
+      })
+      .catch((error: unknown) => this.errorHandler.handleError(error));
   }
 
   /**
